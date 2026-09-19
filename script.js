@@ -2836,6 +2836,12 @@
             node.appendChild(img);
         }
 
+        const label = document.createElement("span");
+        label.className = "map-pin-label";
+        label.textContent = loc.title || "Miesto";
+        label.setAttribute("aria-hidden", "true");
+        node.appendChild(label);
+
         return node;
     };
 
@@ -3052,6 +3058,10 @@
                 return;
             }
             const id = String(btn.getAttribute("data-map-id"));
+            const markerEntry = markers.find((item) => item.id === id);
+            if (map && markerEntry) {
+                map.panTo(markerEntry.position || markerEntry.marker.getPosition());
+            }
             activateLocation(id);
         });
     }

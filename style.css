@@ -3404,6 +3404,47 @@ body.booking-nav-accent-on .booking-nav-link {
     animation: mainPinBreath 2.2s ease-in-out infinite;
 }
 
+.map-pin:hover,
+.map-pin:focus-visible {
+    z-index: 10;
+}
+
+.map-pin-label {
+    position: absolute;
+    top: calc(100% + 14px);
+    left: 50%;
+    width: max-content;
+    max-width: min(220px, calc(100vw - 32px));
+    padding: 7px 11px;
+    border: 1px solid rgba(198, 164, 105, 0.65);
+    border-radius: 6px;
+    background: #fff;
+    color: #233126;
+    font: 600 13px/1.4 "Work Sans", "Segoe UI", sans-serif;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    box-shadow: 0 4px 12px rgba(18, 22, 20, 0.16);
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(-50%, -3px);
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s;
+}
+
+.map-pin:hover .map-pin-label,
+.map-pin:focus-visible .map-pin-label {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .map-pin-label {
+        transition: none;
+    }
+}
+
 .map-pin.always::before {
     content: "";
     position: absolute;
