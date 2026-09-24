@@ -499,7 +499,7 @@ function buildGuestPaymentEmailBody_(reservation) {
     "Pri nástupe na pobyt Vám vystavíme faktúru s možnosťou uplatnenia rekreačného poukazu.",
     "",
     "Tešíme sa na Vašu návštevu.",
-    "Martin Marko RSc.",
+    "Martin Marko RSc.",0
     "Chaty pod Tatrami, s. r. o. – prevádzkovateľ ubytovania",
     "www.domceknasamote.sk",
     "https://www.orsr.sk/vypis.asp?ID=68414&SID=3&P=0&lan=sk"
