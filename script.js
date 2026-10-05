@@ -1025,10 +1025,43 @@
         event.stopPropagation();
     });
 
-    mobileBookingHintDismiss?.addEventListener("click", (event) => {
-        event.stopPropagation();
+    const continueFromMobileBookingHint = () => {
+        if (!mobileBookingHintVisible) return;
         hideMobileBookingHint();
         scrollToBookingPanel();
+    };
+
+    let bookingHintTouchStart = null;
+    mobileBookingHintDismiss?.addEventListener("touchstart", (event) => {
+        bookingHintTouchStart = mobileBookingHintVisible && event.touches.length === 1
+            ? { x: event.touches[0].clientX, y: event.touches[0].clientY }
+            : null;
+    }, { passive: true });
+
+    mobileBookingHintDismiss?.addEventListener("touchmove", (event) => {
+        if (event.touches.length !== 1) bookingHintTouchStart = null;
+        if (mobileBookingHintVisible && event.cancelable) event.preventDefault();
+    }, { passive: false });
+
+    mobileBookingHintDismiss?.addEventListener("touchend", (event) => {
+        const start = bookingHintTouchStart;
+        bookingHintTouchStart = null;
+        if (!start || !event.changedTouches.length) return;
+        const touch = event.changedTouches[0];
+        const distance = start.y - touch.clientY;
+        if (distance >= 40 && distance > Math.abs(start.x - touch.clientX)) {
+            if (event.cancelable) event.preventDefault();
+            continueFromMobileBookingHint();
+        }
+    }, { passive: false });
+
+    mobileBookingHintDismiss?.addEventListener("touchcancel", () => {
+        bookingHintTouchStart = null;
+    }, { passive: true });
+
+    mobileBookingHintDismiss?.addEventListener("click", (event) => {
+        event.stopPropagation();
+        continueFromMobileBookingHint();
     });
 
     window.addEventListener("keydown", (event) => {
