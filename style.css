@@ -4542,6 +4542,7 @@ body.booking-nav-accent-on .booking-nav-link {
     }
 
     .intro-heading-line {
+        display: inline;
         white-space: normal;
     }
 
