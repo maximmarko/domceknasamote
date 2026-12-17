@@ -36,43 +36,113 @@ const COLUMN_INDEX = {
   identityDocument: 30
 };
 
+// Cennik. Pri zmene upravte aj data-base-rate a data-single-night-rate v obsadenost.html.
+const BASE_NIGHT_RATE = 150;
+const SINGLE_NIGHT_RATE = 195;
+const DATES_TAKEN_MESSAGE = "Vybraný termín je už obsadený. Obnovte stránku a vyberte si prosím iný termín.";
+
 function doPost(e) {
+  const lock = LockService.getScriptLock();
   try {
     const payload = parseJsonBody_(e);
     validateReservationPayload_(payload);
+    lock.waitLock(20000);
 
     const record = createReservationRecord_(payload);
+    if (hasCalendarConflict_(record)) {
+      throw new Error(DATES_TAKEN_MESSAGE);
+    }
+
     appendReservation_(record);
     sendOwnerApprovalEmail_(record);
-    sendGuestReceiptEmail_(record);
+
+    // Ziadost je uz ulozena a majitel o nej vie, preto chyba tohto emailu nie je chyba rezervacie.
+    let receiptSent = true;
+    try {
+      sendGuestReceiptEmail_(record);
+    } catch (error) {
+      receiptSent = false;
+      console.error(error);
+    }
 
     return jsonResponse_({
       success: true,
-      message: "Rezervačná žiadosť bola odoslaná. Na email vám príde potvrdenie o prijatí."
+      message: receiptSent
+        ? "Rezervačná žiadosť bola odoslaná. Na email vám príde potvrdenie o prijatí."
+        : "Rezervačná žiadosť bola prijatá, ale potvrdzujúci email sa nepodarilo odoslať. Ozveme sa vám."
     });
   } catch (error) {
     return jsonResponse_({
       success: false,
       message: error && error.message ? error.message : "Rezerváciu sa nepodarilo spracovať."
     });
+  } finally {
+    lock.releaseLock();
   }
 }
 
 function doGet(e) {
-  const action = String((e.parameter && e.parameter.action) || "").toLowerCase();
-  const token = String((e.parameter && e.parameter.token) || "").trim();
+  const params = (e && e.parameter) || {};
+  const lock = LockService.getScriptLock();
+  let result;
 
+  try {
+    lock.waitLock(20000);
+    result = handleAction_(
+      String(params.action || "").toLowerCase().trim(),
+      String(params.token || "").trim()
+    );
+  } catch (error) {
+    console.error(error);
+    result = actionResult_(
+      false,
+      "Akciu sa nepodarilo dokončiť",
+      `<p>${escapeHtml_(error && error.message ? error.message : "Neznáma chyba.")}</p>`
+    );
+  } finally {
+    lock.releaseLock();
+  }
+
+  // potvrdit.html si pyta JSON, aby vedela zobrazit skutocny vysledok.
+  if (params.format === "json") {
+    return jsonResponse_({
+      success: result.success,
+      title: result.title,
+      message: htmlToText_(result.body)
+    });
+  }
+
+  return htmlResponse_(result.title, result.body);
+}
+
+function actionResult_(success, title, body) {
+  return { success: success, title: title, body: body };
+}
+
+function htmlToText_(html) {
+  return String(html || "")
+    .replace(/<\/p>/g, " ")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&")
+    .trim();
+}
+
+function handleAction_(action, token) {
   if (!action || !token) {
-    return htmlResponse_("Neplatný odkaz", "<p>V odkaze chýba akcia alebo token rezervácie.</p>");
+    return actionResult_(false, "Neplatný odkaz", "<p>V odkaze chýba akcia alebo token rezervácie.</p>");
   }
 
   if (["approve", "reject", "send-confirmation"].indexOf(action) === -1) {
-    return htmlResponse_("Neznáma akcia", "<p>Podporované akcie sú approve, reject a send-confirmation.</p>");
+    return actionResult_(false, "Neznáma akcia", "<p>Podporované akcie sú approve, reject a send-confirmation.</p>");
   }
 
   const reservation = findReservationByToken_(action, token);
   if (!reservation) {
-    return htmlResponse_("Rezervácia sa nenašla", "<p>Tento odkaz je neplatný alebo už nie je dostupný.</p>");
+    return actionResult_(false, "Rezervácia sa nenašla", "<p>Tento odkaz je neplatný alebo už nie je dostupný.</p>");
   }
 
   if (action === "send-confirmation") {
@@ -80,21 +150,94 @@ function doGet(e) {
   }
 
   if (reservation.status !== "pending") {
-    return htmlResponse_(
+    return actionResult_(
+      false,
       "Rezervácia už bola spracovaná",
       `<p>Rezervácia <strong>${escapeHtml_(reservation.id)}</strong> už má stav <strong>${escapeHtml_(reservation.status)}</strong>.</p>`
     );
   }
 
   if (action === "approve") {
+    if (hasCalendarConflict_(reservation)) {
+      return actionResult_(
+        false,
+        "Termín je už obsadený",
+        `<p>Rezervácia <strong>${escapeHtml_(reservation.id)}</strong> nebola potvrdená, pretože v termíne ${escapeHtml_(reservation.startDateLabel)} - ${escapeHtml_(reservation.endDateLabel)} je v kalendári iná udalosť.</p><p>Uvoľnite termín v kalendári a potvrďte ju znova, alebo ju zamietnite.</p>`
+      );
+    }
     return approveReservationFlow_(reservation);
   }
 
-  if (action === "reject") {
-    return rejectReservationFlow_(reservation);
+  return rejectReservationFlow_(reservation);
+}
+
+function getReservationCalendar_(reservation) {
+  const calendar = reservation.calendarId
+    ? CalendarApp.getCalendarById(reservation.calendarId)
+    : CalendarApp.getDefaultCalendar();
+
+  if (!calendar) {
+    throw new Error("Nepodarilo sa nájsť kalendár rezervácií.");
+  }
+  return calendar;
+}
+
+// Rovnake pravidlo ako na webe: kazdy den od prichodu po odchod (vratane) musi byt volny.
+// Zamerne pocita aj udalosti "Mam cas", aby zabudnute nastavenie nesposobilo dvojitu rezervaciu.
+function hasCalendarConflict_(reservation) {
+  const start = parseDateForCalendar_(reservation.startDate);
+  const end = parseDateForCalendar_(reservation.endDate);
+  if (!start || !end) {
+    throw new Error("Termín rezervácie je neplatný.");
   }
 
-  return htmlResponse_("Neznáma akcia", "<p>Podporované akcie sú approve a reject.</p>");
+  const startKey = formatDayKey_(start);
+  const endKey = formatDayKey_(end);
+  const dayBefore = new Date(start.getFullYear(), start.getMonth(), start.getDate() - 1);
+  const dayAfter = new Date(end.getFullYear(), end.getMonth(), end.getDate() + 2);
+
+  return getReservationCalendar_(reservation).getEvents(dayBefore, dayAfter).some(function (event) {
+    const allDay = event.isAllDayEvent();
+    const eventStart = formatDayKey_(allDay ? event.getAllDayStartDate() : event.getStartTime());
+    const eventEnd = formatDayKey_(allDay ? event.getAllDayEndDate() : event.getEndTime());
+    return eventStart <= endKey && eventEnd > startKey;
+  });
+}
+
+function formatDayKey_(date) {
+  return Utilities.formatDate(date, SCRIPT_TZ, "yyyy-MM-dd");
+}
+
+function parseIsoDay_(value) {
+  const match = String(value || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) {
+    return null;
+  }
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return date.getMonth() === Number(match[2]) - 1 && date.getDate() === Number(match[3]) ? date : null;
+}
+
+// Cenu pocita server, hodnotam z prehliadaca sa neveri.
+function calculateStay_(startValue, endValue) {
+  const start = parseIsoDay_(startValue);
+  const end = parseIsoDay_(endValue);
+  if (!start || !end || end <= start) {
+    throw new Error("Termín rezervácie je neplatný.");
+  }
+  if (formatDayKey_(start) < formatDayKey_(new Date())) {
+    throw new Error("Dátum príchodu už uplynul. Vyberte si prosím iný termín.");
+  }
+
+  const nights = Math.round((end.getTime() - start.getTime()) / 86400000);
+  const originalPrice = nights * (nights === 1 ? SINGLE_NIGHT_RATE : BASE_NIGHT_RATE);
+  const discountRate = nights >= 5 ? 0.15 : nights === 4 ? 0.1 : nights === 3 ? 0.05 : 0;
+
+  return {
+    nights: nights,
+    originalPrice: originalPrice,
+    discountRate: discountRate,
+    totalPrice: originalPrice - Math.round(originalPrice * discountRate)
+  };
 }
 
 function authorizeServices() {
@@ -122,7 +265,7 @@ function approveReservationFlow_(reservation) {
     `<p>Potvrdzovací email bol ${archived ? "archivovaný v schránke" : "ponechaný v schránke, pretože sa ho nepodarilo automaticky nájsť v Inboxe"}.</p>`
   ].join("");
 
-  return htmlResponse_("Rezervácia potvrdená", content);
+  return actionResult_(true, "Rezervácia potvrdená", content);
 }
 
 function rejectReservationFlow_(reservation) {
@@ -130,7 +273,8 @@ function rejectReservationFlow_(reservation) {
   sendGuestDecisionEmail_(reservation, "rejected");
   const archived = archiveOwnerApprovalThread_(reservation);
 
-  return htmlResponse_(
+  return actionResult_(
+    true,
     "Rezervácia zamietnutá",
     `<p>Rezervácia <strong>${escapeHtml_(reservation.id)}</strong> bola zamietnutá a hosť dostal informačný email.</p><p>Potvrdzovací email bol ${archived ? "archivovaný v schránke" : "ponechaný v schránke, pretože sa ho nepodarilo automaticky nájsť v Inboxe"}.</p>`
   );
@@ -174,6 +318,16 @@ function validateReservationPayload_(payload) {
     throw new Error("Bez povinného súhlasu nie je možné rezerváciu odoslať.");
   }
 
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(payload.guestEmail).trim())) {
+    throw new Error("Emailová adresa nie je platná.");
+  }
+
+  if (["1", "2"].indexOf(String(payload.guestCount).trim()) === -1) {
+    throw new Error("Počet osôb musí byť 1 alebo 2.");
+  }
+
+  calculateStay_(payload.startDate, payload.endDate);
+
   if (!isValidBirthDate_(payload.birthDate)) {
     throw new Error("Dátum narodenia musí byť platný a vo formáte DD.MM.YYYY.");
   }
@@ -210,6 +364,7 @@ function createReservationRecord_(payload) {
     throw new Error("V Apps Script Properties chýba WEB_APP_URL.");
   }
 
+  const stay = calculateStay_(payload.startDate, payload.endDate);
   const createdAt = new Date();
   const reservationId = Utilities.getUuid().slice(0, 8).toUpperCase();
   const approveToken = Utilities.getUuid();
@@ -229,16 +384,16 @@ function createReservationRecord_(payload) {
     identityDocument: String(payload.identityDocument || "").trim(),
     startDate: String(payload.startDate || "").trim(),
     endDate: String(payload.endDate || "").trim(),
-    startDateLabel: String(payload.startDateLabel || payload.startDate || "").trim(),
-    endDateLabel: String(payload.endDateLabel || payload.endDate || "").trim(),
-    nights: Number(payload.nights || 0),
+    startDateLabel: formatDateLabelFromIso_(parseIsoDay_(payload.startDate)),
+    endDateLabel: formatDateLabelFromIso_(parseIsoDay_(payload.endDate)),
+    nights: stay.nights,
     guestCount: String(payload.guestCount || "").trim(),
     paymentMethod: String(payload.paymentMethod || "").trim(),
-    totalPrice: Number(payload.totalPrice || 0),
-    totalPriceLabel: String(payload.totalPriceLabel || "").trim(),
-    originalPrice: Number(payload.originalPrice || 0),
-    originalPriceLabel: String(payload.originalPriceLabel || "").trim(),
-    discountRate: Number(payload.discountRate || 0),
+    totalPrice: stay.totalPrice,
+    totalPriceLabel: formatCurrency_(stay.totalPrice),
+    originalPrice: stay.originalPrice,
+    originalPriceLabel: formatCurrency_(stay.originalPrice),
+    discountRate: stay.discountRate,
     street: String(payload.street || "").trim(),
     city: String(payload.city || "").trim(),
     zip: String(payload.zip || "").trim(),
@@ -441,14 +596,16 @@ function sendOwnerGuestPaymentReviewEmail_(reservation) {
 
 function sendGuestPaymentEmailFlow_(reservation) {
   if (reservation.status === "approved") {
-    return htmlResponse_(
+    return actionResult_(
+      false,
       "Email už bol odoslaný",
       `<p>Email klientovi pre rezerváciu <strong>${escapeHtml_(reservation.id)}</strong> už bol odoslaný.</p>`
     );
   }
 
   if (reservation.status !== "approved_pending_guest_email") {
-    return htmlResponse_(
+    return actionResult_(
+      false,
       "Email nie je pripravený",
       `<p>Rezervácia <strong>${escapeHtml_(reservation.id)}</strong> má stav <strong>${escapeHtml_(reservation.status)}</strong>, preto sa email klientovi nedá odoslať.</p>`
     );
@@ -461,7 +618,8 @@ function sendGuestPaymentEmailFlow_(reservation) {
   });
   updateReservationStatus_(reservation.rowNumber, "approved");
 
-  return htmlResponse_(
+  return actionResult_(
+    true,
     "Email bol odoslaný",
     `<p>Email klientovi <strong>${escapeHtml_(reservation.guestEmail)}</strong> bol odoslaný.</p>`
   );
@@ -499,7 +657,7 @@ function buildGuestPaymentEmailBody_(reservation) {
     "Pri nástupe na pobyt Vám vystavíme faktúru s možnosťou uplatnenia rekreačného poukazu.",
     "",
     "Tešíme sa na Vašu návštevu.",
-    "Martin Marko RSc.",0
+    "Martin Marko RSc.",
     "Chaty pod Tatrami, s. r. o. – prevádzkovateľ ubytovania",
     "www.domceknasamote.sk",
     "https://www.orsr.sk/vypis.asp?ID=68414&SID=3&P=0&lan=sk"
@@ -582,13 +740,7 @@ function mapReservationRow_(row, rowNumber) {
 }
 
 function createGoogleCalendarEvent_(reservation) {
-  const calendar = reservation.calendarId
-    ? CalendarApp.getCalendarById(reservation.calendarId)
-    : CalendarApp.getDefaultCalendar();
-
-  if (!calendar) {
-    throw new Error("Nepodarilo sa nájsť Google Kalendár pre potvrdenú rezerváciu.");
-  }
+  const calendar = getReservationCalendar_(reservation);
 
   const startDate = parseDateForCalendar_(reservation.startDate);
   const endDate = parseDateForCalendar_(addDaysToDateValue_(reservation.endDate, 1));

@@ -4098,6 +4098,17 @@ body.booking-nav-accent-on .booking-nav-link {
     }
 }
 
+/* Dva mesiace vedľa seba a panel s cenou sa na notebook nezmestia. */
+@media (max-width: 1400px) {
+    .availability-calendar-shell {
+        grid-template-columns: 1fr;
+    }
+
+    .booking-panel {
+        position: static;
+    }
+}
+
 @media (max-width: 960px) {
     .availability-calendar-shell {
         grid-template-columns: 1fr;

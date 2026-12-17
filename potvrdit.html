@@ -104,9 +104,11 @@
 
     function setState(icon, title, message) {
       document.getElementById("spinner").style.display = "none";
-      document.getElementById("title").textContent = title;
-      document.getElementById("title").innerHTML =
-        '<span class="icon">' + icon + '</span><br>' + title;
+      var heading = document.getElementById("title");
+      var iconElement = document.createElement("span");
+      iconElement.className = "icon";
+      iconElement.textContent = icon;
+      heading.replaceChildren(iconElement, document.createElement("br"), title);
       document.getElementById("message").className = "";
       document.getElementById("message").textContent = message;
     }
@@ -129,16 +131,21 @@
 
       var target = EXEC_URL + "?action=" + encodeURIComponent(action) + "&token=" + encodeURIComponent(token);
 
-      // fetch v režime no-cors ide bez Google cookies => Apps Script ju spracuje
-      // anonymne (rovnako ako v incognite), takze ziadne /u/N/ presmerovanie na ucet.
-      fetch(target, { method: "GET", mode: "no-cors", cache: "no-store", redirect: "follow" })
-        .then(function () {
-          var c = COPY[action];
-          setState(c.icon, c.title, c.message);
+      // Bez Google cookies (credentials: omit) => Apps Script požiadavku spracuje anonymne,
+      // takže žiadne /u/N/ presmerovanie na účet. JSON odpoveď obsahuje skutočný výsledok.
+      fetch(target + "&format=json", { credentials: "omit", cache: "no-store", redirect: "follow" })
+        .then(function (response) { return response.json(); })
+        .then(function (result) {
+          if (result.success === true) {
+            var c = COPY[action];
+            setState(c.icon, c.title, c.message);
+          } else {
+            setState("⚠️", result.title || "Akcia sa nevykonala", result.message || "Skúste to prosím znova.");
+          }
         })
         .catch(function () {
-          setState("⚠️", "Niečo sa nepodarilo",
-            "Požiadavku sa nepodarilo odoslať automaticky. Skúste to ešte raz, alebo použite priamy odkaz nižšie.");
+          setState("⚠️", "Výsledok sa nepodarilo overiť",
+            "Akcia sa mohla, ale nemusela vykonať. Otvorte odkaz nižšie a zobrazí sa aktuálny stav rezervácie.");
           showFallback(target);
         });
     })();

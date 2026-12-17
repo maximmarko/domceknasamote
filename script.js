@@ -1216,7 +1216,7 @@
         if (!reservationApiUrl) {
             setReservationStatus(
                 "error",
-                "Rezervačný formulár ešte nie je prepojený na odosielací endpoint. Doplňte window.BOOKING_CONFIG.endpoint."
+                "Online rezervácia momentálne nefunguje. Zavolajte nám prosím na +421 905 604 540."
             );
             return;
         }
@@ -1231,43 +1231,38 @@
         setReservationStatus("", "");
 
         try {
-            const response = await fetch(reservationApiUrl, {
-                method: "POST",
-                mode: "no-cors",
-                headers: {
-                    "Content-Type": "text/plain;charset=utf-8",
-                },
-                body: JSON.stringify(payload),
-            });
-
             let result = null;
-            if (response.type !== "opaque") {
-                try {
-                    result = await response.json();
-                } catch (error) {
-                    result = null;
-                }
+            try {
+                // text/plain = bez CORS preflightu, ktory Apps Script nepodporuje.
+                const response = await fetch(reservationApiUrl, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "text/plain;charset=utf-8",
+                    },
+                    body: JSON.stringify(payload),
+                });
+                result = await response.json();
+            } catch (error) {
+                result = null;
             }
 
-            if (response.type !== "opaque" && (!response.ok || result?.success === false)) {
-                throw new Error(result?.message || "Rezerváciu sa nepodarilo odoslať.");
+            if (result?.success === true) {
+                reservationForm.reset();
+                setReservationStatus(
+                    "success",
+                    result.message || "Rezervačná žiadosť bola odoslaná. Na email vám príde potvrdenie o prijatí."
+                );
+            } else if (result) {
+                setReservationStatus(
+                    "error",
+                    `${result.message || "Rezerváciu sa nepodarilo odoslať."} Ak potrebujete pomoc, zavolajte nám na +421 905 604 540.`
+                );
+            } else {
+                setReservationStatus(
+                    "error",
+                    "Nepodarilo sa overiť, či rezervácia prišla. Ak vám do pár minút nepríde potvrdzujúci email, zavolajte nám na +421 905 604 540."
+                );
             }
-
-            reservationForm.reset();
-            if (reservationError) {
-                reservationError.hidden = true;
-            }
-            setReservationStatus(
-                "success",
-                result?.message || "Rezervačná žiadosť bola odoslaná. Ak bol endpoint správne nasadený, na email vám príde potvrdenie o prijatí."
-            );
-        } catch (error) {
-            setReservationStatus(
-                "error",
-                error instanceof Error && error.message
-                    ? error.message
-                    : "Rezerváciu sa nepodarilo odoslať. Skúste to znova."
-            );
         } finally {
             setReservationSubmittingState(false);
         }

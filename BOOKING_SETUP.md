@@ -31,8 +31,8 @@ Tento projekt je teraz pripraveny na online odoslanie rezervacie cez API endpoin
 
 Tlacidla v emailoch (Potvrdit / Zamietnut / Odoslat mail klientovi) nesmeruju priamo
 na `script.google.com`, ale na verejnu stranku [potvrdit.html](/c:/Users/Legion/Desktop/nigger/potvrdit.html)
-na webe. Tato stranka zavola Apps Script cez `fetch` v rezime `no-cors`, cize bez Google
-cookies = anonymne. Tym sa obide presmerovanie na `/u/N/` ucet, ktore pri viacerych
+na webe. Tato stranka zavola Apps Script cez `fetch` s `credentials: omit`, cize bez Google
+cookies = anonymne, a z JSON odpovede zobrazi skutocny vysledok. Tym sa obide presmerovanie na `/u/N/` ucet, ktore pri viacerych
 prihlasenych Google uctoch hadze chybu "subor sa nepodarilo otvorit".
 
 Dolezite:
