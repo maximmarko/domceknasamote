@@ -1375,7 +1375,51 @@
 
     document.addEventListener("fullscreenchange", updateFullscreenState);
     updateFullscreenState();
-    tryPlayback();
+
+    // Video sa začne sťahovať, až keď sa k nemu návštevník priblíži.
+    if (!("IntersectionObserver" in window)) {
+        tryPlayback();
+        return;
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+            observer.disconnect();
+            tryPlayback();
+        }
+    }, { rootMargin: "200px 0px" });
+    observer.observe(video);
+})();
+
+(() => {
+    if (!document.documentElement.classList.contains("lazy-bg")) {
+        return;
+    }
+
+    const load = (element) => element.classList.add("bg-loaded");
+    const sections = document.querySelectorAll(".projects-image, .split-image, .social-card");
+    const loadSlides = () => document.querySelectorAll(".hero-slide").forEach(load);
+
+    if (document.readyState === "complete") {
+        loadSlides();
+    } else {
+        window.addEventListener("load", loadSlides, { once: true });
+    }
+
+    if (!("IntersectionObserver" in window)) {
+        sections.forEach(load);
+        return;
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+                load(entry.target);
+                observer.unobserve(entry.target);
+            }
+        });
+    }, { rootMargin: "600px 400px" });
+    sections.forEach((element) => observer.observe(element));
 })();
 
 (() => {

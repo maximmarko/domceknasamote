@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Romantické ubytovanie na samote pre dvoch s vírivkou pri Brezne</title>
     <meta name="description" content="Romantické ubytovanie pre dvoch na samote pri Brezne na Horehroní s výhľadom na Nízke Tatry, súkromím a privátnou vírivkou." />
+    <script>document.documentElement.classList.add("lazy-bg");</script>
+    <link rel="preload" as="image" href="Chalupka/web/hero-1-mobile.webp" media="(max-width: 640px) and (orientation: portrait)" />
+    <link rel="preload" as="image" href="Chalupka/web/hero-1.webp" media="not all and (max-width: 640px) and (orientation: portrait)" />
     <link rel="stylesheet" href="style.css" />
     <link href="https://db.onlinewebfonts.com/c/22f0348d86e4ab89a503f24da5f624b4?family=Vilane+Bold" rel="stylesheet" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -79,13 +82,14 @@
                     </p>
                 </div>
                 <div class="intro-video">
-                    <video id="intro-video" autoplay muted loop playsinline preload="metadata" poster="./Chalupka/DJI_0138.JPG">
-                        <source src="./Chalupka/chalupkavideo.mp4" type="video/mp4" />
+                    <video id="intro-video" muted loop playsinline preload="none" poster="./Chalupka/web/video-poster.webp">
+                        <source src="./Chalupka/web/intro-720.mp4" type="video/mp4" media="(max-width: 960px)" />
+                        <source src="./Chalupka/web/intro-1080.mp4" type="video/mp4" />
                         Your browser does not support the video tag.
                     </video>
                     <p class="video-fallback-message" id="intro-video-fallback" hidden>
                         Video sa nepodarilo načítať. Otvorte ho priamo
-                        <a href="./Chalupka/chalupkavideo.mp4" target="_blank" rel="noopener noreferrer">tu</a>.
+                        <a href="./Chalupka/web/intro-1080.mp4" target="_blank" rel="noopener noreferrer">tu</a>.
                     </p>
                 </div>
             </div>
@@ -95,7 +99,9 @@
             <div class="hot-tub-grid">
                 <div class="hot-tub-image">
                     <img
-                        src="Chalupka/domcek-na-samote-sukromna-virivka-nizke-tatry.jpg"
+                        src="Chalupka/web/virivka-1400.webp"
+                        srcset="Chalupka/web/virivka-800.webp 800w, Chalupka/web/virivka-1400.webp 1400w"
+                        sizes="(max-width: 960px) 100vw, 50vw"
                         alt="Domček na Samote - súkromná vírivka s výhľadom na Nízke Tatry"
                         loading="lazy"
                     />

@@ -489,18 +489,41 @@ body.booking-nav-accent-on .booking-nav-link {
 }
 
 .hero-slide.slide-1 {
-    background-image: url("Chalupka/DJI_0138.JPG");
+    background-image: url("Chalupka/web/hero-1.webp");
     animation-delay: 0s;
 }
 
 .hero-slide.slide-2 {
-    background-image: url("Chalupka/DJI_0141.JPG");
+    background-image: url("Chalupka/web/hero-2.webp");
     animation-delay: 5s;
 }
 
 .hero-slide.slide-3 {
-    background-image: url("Chalupka/20250824_175223.jpg");
+    background-image: url("Chalupka/web/hero-3.webp");
     animation-delay: 10s;
+}
+
+@media (max-width: 640px) and (orientation: portrait) {
+    .hero-slide.slide-1 {
+        background-image: url("Chalupka/web/hero-1-mobile.webp");
+    }
+
+    .hero-slide.slide-2 {
+        background-image: url("Chalupka/web/hero-2-mobile.webp");
+    }
+
+    .hero-slide.slide-3 {
+        background-image: url("Chalupka/web/hero-3-mobile.webp");
+    }
+}
+
+/* Pozadia sa stiahnu, až keď sú potrebné (script.js pridá .bg-loaded). */
+.lazy-bg .hero-slide.slide-2:not(.bg-loaded),
+.lazy-bg .hero-slide.slide-3:not(.bg-loaded),
+.lazy-bg .projects-image:not(.bg-loaded),
+.lazy-bg .split-image:not(.bg-loaded),
+.lazy-bg .social-card:not(.bg-loaded) {
+    background-image: none;
 }
 
 .hero-content {
@@ -745,7 +768,7 @@ body.booking-nav-accent-on .booking-nav-link {
     min-height: 320px;
     aspect-ratio: 16 / 9;
     border-radius: var(--radius);
-    background-image: url("Chalupka/View%20Photos.png");
+    background-image: url("Chalupka/web/view-photos.webp");
     background-size: cover;
     background-position: center;
     box-shadow: var(--shadow);
@@ -813,7 +836,7 @@ body.booking-nav-accent-on .booking-nav-link {
     min-height: 320px;
     border-radius: var(--radius);
     aspect-ratio: 16 / 9;
-    background-image: url("Chalupka/mapaheader.png");
+    background-image: url("Chalupka/web/mapaheader.webp");
     background-size: cover;
     background-position: center;
     box-shadow: var(--shadow);
@@ -1017,49 +1040,49 @@ body.booking-nav-accent-on .booking-nav-link {
 }
 
 .social-card.social-card-08 {
-    background-image: url("Chalupka/ig8.png");
+    background-image: url("Chalupka/web/ig8.webp");
     background-size: cover;
     background-position: center;
 }
 
 .social-card.social-card-07 {
-    background-image: url("Chalupka/ig7.png");
+    background-image: url("Chalupka/web/ig7.webp");
     background-size: cover;
     background-position: center;
 }
 
 .social-card.social-card-06 {
-    background-image: url("Chalupka/ig6.png");
+    background-image: url("Chalupka/web/ig6.webp");
     background-size: cover;
     background-position: center;
 }
 
 .social-card.social-card-05 {
-    background-image: url("Chalupka/ig5.png");
+    background-image: url("Chalupka/web/ig5.webp");
     background-size: cover;
     background-position: center;
 }
 
 .social-card.social-card-04 {
-    background-image: url("Chalupka/ig4.png");
+    background-image: url("Chalupka/web/ig4.webp");
     background-size: cover;
     background-position: center;
 }
 
 .social-card.social-card-03 {
-    background-image: url("Chalupka/ig3.png");
+    background-image: url("Chalupka/web/ig3.webp");
     background-size: cover;
     background-position: center;
 }
 
 .social-card.social-card-02 {
-    background-image: url("Chalupka/ig2.png");
+    background-image: url("Chalupka/web/ig2.webp");
     background-size: cover;
     background-position: center;
 }
 
 .social-card.social-card-01 {
-    background-image: url("Chalupka/ig1.png");
+    background-image: url("Chalupka/web/ig1.webp");
     background-size: cover;
     background-position: center;
 }
