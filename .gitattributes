@@ -4,3 +4,4 @@ Chalupka/12211.mp4 -filter -diff -merge -text
 Chalupka/chalupkavideo.mp4 -filter -diff -merge -text
 Chalupka/fotky-domcek/domcek-web-1080.mp4 -filter -diff -merge -text
 Chalupka/fotky-domcek/domcek-web-720.mp4 -filter -diff -merge -text
+Chalupka/web/*.mp4 -filter -diff -merge -text
