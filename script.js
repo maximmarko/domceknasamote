@@ -193,6 +193,40 @@
             maximumFractionDigits: 0,
         }).format(value);
 
+    // Jemné animácie rezervácie; pri vypnutých animáciách v systéme sa nepoužijú.
+    const motionAllowed = () =>
+        !(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) && typeof Element.prototype.animate === "function";
+    const easeOut = "cubic-bezier(0.22, 1, 0.36, 1)";
+    let pendingMonthAnimation = 0;
+    let lastShownTotal = null;
+    let lastPriceListKey = "";
+    let totalAnimationFrame = 0;
+
+    const animateTotal = (element, target) => {
+        window.cancelAnimationFrame(totalAnimationFrame);
+        const from = lastShownTotal;
+        lastShownTotal = target;
+        if (!motionAllowed() || from === null || from === target) {
+            element.textContent = formatPrice(target);
+            return;
+        }
+        const startTime = performance.now();
+        const duration = 550;
+        const step = (now) => {
+            const progress = Math.min(1, (now - startTime) / duration);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            element.textContent = formatPrice(Math.round(from + (target - from) * eased));
+            if (progress < 1) {
+                totalAnimationFrame = window.requestAnimationFrame(step);
+            }
+        };
+        totalAnimationFrame = window.requestAnimationFrame(step);
+        element.animate(
+            [{ transform: "scale(1)" }, { transform: "scale(1.06)" }, { transform: "scale(1)" }],
+            { duration: 550, easing: easeOut }
+        );
+    };
+
     const usesTouchCalendarSelection = () =>
         window.matchMedia?.("(hover: none), (pointer: coarse)")?.matches || false;
 
@@ -452,8 +486,10 @@
         const nights = getStayNights(selectedStart, selectedEnd);
         const canShowPanel = Boolean(selectedStart && selectedEnd && nights.length > 0);
 
+        const panelWasHidden = bookingPanel.hidden;
         bookingPanel.hidden = !canShowPanel;
         if (!canShowPanel) {
+            lastPriceListKey = "";
             bookingSubmit.disabled = true;
             bookingTotalOriginal.hidden = true;
             mobileBookingHintShownThisSelection = false;
@@ -495,8 +531,23 @@
                 `
                 : "";
 
-            bookingPriceList.innerHTML = `${itemsMarkup}${discountMarkup}`;
-            bookingTotal.textContent = formatPrice(finalTotal);
+            const priceListKey = `${formatDateKey(selectedStart)}|${formatDateKey(selectedEnd)}`;
+            if (priceListKey !== lastPriceListKey) {
+                bookingPriceList.innerHTML = `${itemsMarkup}${discountMarkup}`;
+                lastPriceListKey = priceListKey;
+                if (motionAllowed()) {
+                    bookingPriceList.querySelectorAll(".booking-price-item").forEach((item, index) => {
+                        item.animate(
+                            [
+                                { opacity: 0, transform: "translateY(8px)" },
+                                { opacity: 1, transform: "translateY(0)" },
+                            ],
+                            { duration: 360, delay: 80 + Math.min(index, 10) * 45, easing: easeOut, fill: "backwards" }
+                        );
+                    });
+                }
+            }
+            animateTotal(bookingTotal, finalTotal);
             bookingTotalOriginal.textContent = formatPrice(originalTotal);
             bookingTotalOriginal.hidden = discountRate <= 0;
         } else {
@@ -515,6 +566,16 @@
                 ? `Po odoslaní žiadosti príde majiteľovi email na schválenie. V cene je započítaná zľava ${Math.round(discountRate * 100)}%.`
                 : "Pokračujte na formulár rezervácie s vybraným termínom."
             : "Doplňte počet osôb a spôsob platby pre pokračovanie.";
+
+        if (panelWasHidden && motionAllowed()) {
+            bookingPanel.animate(
+                [
+                    { opacity: 0, transform: "translateY(18px) scale(0.98)" },
+                    { opacity: 1, transform: "translateY(0) scale(1)" },
+                ],
+                { duration: 480, easing: easeOut }
+            );
+        }
 
         maybeShowMobileBookingHint();
     };
@@ -545,8 +606,20 @@
         if (!reservationSection) {
             return;
         }
+        const formWasHidden = reservationSection.hidden;
         reservationSection.hidden = false;
         updateReservationSummary();
+        if (formWasHidden && motionAllowed()) {
+            reservationSection.querySelectorAll(".pricing-copy, .reservation-form-summary, .reservation-grid > *, .reservation-consents, .reservation-submit").forEach((item, index) => {
+                item.animate(
+                    [
+                        { opacity: 0, transform: "translateY(14px)" },
+                        { opacity: 1, transform: "translateY(0)" },
+                    ],
+                    { duration: 460, delay: 150 + Math.min(index, 12) * 40, easing: easeOut, fill: "backwards" }
+                );
+            });
+        }
         reservationSection.scrollIntoView({ behavior: "smooth", block: "start" });
     };
 
@@ -744,6 +817,21 @@
         calendarTitle.textContent = `${monthNames[currentMonth.getMonth()]} ${currentMonth.getFullYear()} - ${monthNames[secondVisibleMonth.getMonth()]} ${secondVisibleMonth.getFullYear()}`;
         updateSelectionStatus();
         updateBookingPanel();
+
+        if (pendingMonthAnimation && motionAllowed()) {
+            const offset = pendingMonthAnimation > 0 ? 28 : -28;
+            calendarGrid.querySelectorAll(".calendar-month").forEach((month, index) => {
+                month.animate(
+                    [
+                        { opacity: 0, transform: `translateX(${offset}px)` },
+                        { opacity: 1, transform: "translateX(0)" },
+                    ],
+                    { duration: 420, delay: index * 60, easing: easeOut, fill: "backwards" }
+                );
+            });
+            calendarTitle.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: "ease-out" });
+        }
+        pendingMonthAnimation = 0;
     };
 
     const addRangeToBooked = (targetSet, startDate, endDate) => {
@@ -795,6 +883,7 @@
     };
 
     const shiftMonth = (direction) => {
+        pendingMonthAnimation = direction;
         currentMonth = new Date(
             currentMonth.getFullYear(),
             currentMonth.getMonth() + direction,
@@ -839,6 +928,7 @@
             return;
         }
 
+        pendingMonthAnimation = currentMonth > today ? -1 : 1;
         currentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
         renderCalendar();
     };
@@ -2377,22 +2467,16 @@
             label.className = "booking-nav-link-label";
             label.innerHTML = link.innerHTML;
 
-            const orbit = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            const svgNs = "http://www.w3.org/2000/svg";
+            const orbit = document.createElementNS(svgNs, "svg");
             orbit.setAttribute("class", "booking-nav-link-orbit");
-            orbit.setAttribute("viewBox", "0 0 168 52");
-            orbit.setAttribute("preserveAspectRatio", "none");
             orbit.setAttribute("aria-hidden", "true");
-
-            const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-            rect.setAttribute("x", "4");
-            rect.setAttribute("y", "4");
-            rect.setAttribute("width", "160");
-            rect.setAttribute("height", "44");
-            rect.setAttribute("rx", "22");
-            rect.setAttribute("ry", "22");
+            const rect = document.createElementNS(svgNs, "rect");
+            rect.setAttribute("rx", "40");
+            rect.setAttribute("ry", "40");
             rect.setAttribute("pathLength", "100");
-
             orbit.appendChild(rect);
+
             link.innerHTML = "";
             link.append(label, orbit);
         }
@@ -2402,33 +2486,37 @@
         return;
     }
 
+    // Animácia sa nikdy nespustí, keď je na odkaze myš alebo fokus,
+    // a keď už beží, dobehne celá, potom sa prípadne ukáže podčiarknutie.
+    const ANIMATION_MS = 4000;
+    const PAUSE_MS = 7000;
+    const RETRY_MS = 1500;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let hasActivated = false;
-    let cycleTimeout = null;
-    let clearTimeoutId = null;
+    let timerId = null;
 
-    const stopCycle = () => {
-        if (cycleTimeout) {
-            window.clearTimeout(cycleTimeout);
-            cycleTimeout = null;
-        }
-        if (clearTimeoutId) {
-            window.clearTimeout(clearTimeoutId);
-            clearTimeoutId = null;
-        }
-        document.body.classList.remove("booking-nav-accent-on");
+    const isUserOnLink = () => bookingLinks.some((link) => link.matches(":hover, :focus-visible"));
+
+    const schedule = (delay) => {
+        window.clearTimeout(timerId);
+        timerId = window.setTimeout(runCycle, delay);
     };
 
-    const runCycle = () => {
+    function runCycle() {
+        if (reducedMotion.matches || document.hidden || isUserOnLink()) {
+            schedule(RETRY_MS);
+            return;
+        }
         document.body.classList.add("booking-nav-accent-on");
-        clearTimeoutId = window.setTimeout(() => {
+        timerId = window.setTimeout(() => {
             document.body.classList.remove("booking-nav-accent-on");
-            clearTimeoutId = null;
-        }, 2520);
+            schedule(PAUSE_MS);
+        }, ANIMATION_MS + 100);
+    }
 
-        cycleTimeout = window.setTimeout(() => {
-            cycleTimeout = null;
-            runCycle();
-        }, 7200);
+    const stopCycle = () => {
+        window.clearTimeout(timerId);
+        document.body.classList.remove("booking-nav-accent-on");
     };
 
     const activateOnFirstScroll = () => {
@@ -3327,4 +3415,166 @@
     }, { threshold: 0.15 });
 
     obs.observe(section);
+})();
+
+// Vlastné rozbaľovacie zoznamy v štýle stránky. Pôvodný <select> zostáva skrytý
+// a drží hodnotu, takže formulár a výpočet ceny fungujú bez zmeny.
+(() => {
+    const selects = document.querySelectorAll(".booking-panel-field select");
+    if (!selects.length) {
+        return;
+    }
+    let openPicker = null;
+
+    selects.forEach((select, pickerIndex) => {
+        const wrapper = document.createElement("div");
+        wrapper.className = "nice-select";
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "nice-select-button";
+        button.setAttribute("aria-haspopup", "listbox");
+        button.setAttribute("aria-expanded", "false");
+        const buttonLabel = document.createElement("span");
+        button.append(buttonLabel);
+        const list = document.createElement("ul");
+        list.className = "nice-select-list";
+        list.setAttribute("role", "listbox");
+        list.id = `nice-select-list-${pickerIndex}`;
+        list.tabIndex = -1;
+        button.setAttribute("aria-controls", list.id);
+        const labelText = select.closest("label")?.querySelector("span")?.textContent?.trim();
+        if (labelText) {
+            button.setAttribute("aria-label", labelText);
+            list.setAttribute("aria-label", labelText);
+        }
+
+        const items = [...select.options].map((option, index) => {
+            const item = document.createElement("li");
+            item.className = "nice-select-option";
+            item.setAttribute("role", "option");
+            item.id = `${list.id}-${index}`;
+            item.textContent = option.textContent;
+            item.dataset.value = option.value;
+            if (!option.value) {
+                item.classList.add("is-placeholder");
+            }
+            list.append(item);
+            return item;
+        });
+        let activeIndex = 0;
+
+        const sync = () => {
+            const current = select.selectedIndex;
+            buttonLabel.textContent = select.options[current]?.textContent || "";
+            button.classList.toggle("is-placeholder", !select.value);
+            items.forEach((item, index) => item.setAttribute("aria-selected", String(index === current)));
+        };
+        const setActive = (index) => {
+            activeIndex = Math.max(0, Math.min(items.length - 1, index));
+            items.forEach((item, i) => item.classList.toggle("is-active", i === activeIndex));
+            list.setAttribute("aria-activedescendant", items[activeIndex].id);
+            items[activeIndex].scrollIntoView({ block: "nearest" });
+        };
+        const close = (focusButton = false) => {
+            if (!wrapper.classList.contains("is-open")) {
+                return;
+            }
+            wrapper.classList.remove("is-open");
+            button.setAttribute("aria-expanded", "false");
+            if (openPicker === close) {
+                openPicker = null;
+            }
+            if (focusButton) {
+                button.focus();
+            }
+        };
+        const open = () => {
+            if (openPicker && openPicker !== close) {
+                openPicker();
+            }
+            openPicker = close;
+            wrapper.classList.add("is-open");
+            button.setAttribute("aria-expanded", "true");
+            setActive(Math.max(0, select.selectedIndex));
+            list.focus({ preventScroll: true });
+        };
+        const choose = (index) => {
+            if (select.selectedIndex !== index) {
+                select.selectedIndex = index;
+                select.dispatchEvent(new Event("input", { bubbles: true }));
+                select.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+            sync();
+            close(true);
+        };
+
+        button.addEventListener("click", (event) => {
+            event.preventDefault();
+            if (wrapper.classList.contains("is-open")) {
+                close(true);
+            } else {
+                open();
+            }
+        });
+        button.addEventListener("keydown", (event) => {
+            if (["ArrowDown", "ArrowUp", "Enter", " "].includes(event.key)) {
+                event.preventDefault();
+                open();
+            }
+        });
+        list.addEventListener("keydown", (event) => {
+            if (event.key === "ArrowDown") {
+                setActive(activeIndex + 1);
+            } else if (event.key === "ArrowUp") {
+                setActive(activeIndex - 1);
+            } else if (event.key === "Home") {
+                setActive(0);
+            } else if (event.key === "End") {
+                setActive(items.length - 1);
+            } else if (event.key === "Enter" || event.key === " ") {
+                choose(activeIndex);
+            } else if (event.key === "Escape") {
+                close(true);
+            } else if (event.key === "Tab") {
+                close();
+                return;
+            } else {
+                return;
+            }
+            event.preventDefault();
+        });
+        list.addEventListener("click", (event) => {
+            event.preventDefault();
+            const item = event.target.closest(".nice-select-option");
+            if (item) {
+                choose(items.indexOf(item));
+            }
+        });
+        list.addEventListener("mousemove", (event) => {
+            const item = event.target.closest(".nice-select-option");
+            if (item && items.indexOf(item) !== activeIndex) {
+                setActive(items.indexOf(item));
+            }
+        });
+        list.addEventListener("focusout", (event) => {
+            if (!wrapper.contains(event.relatedTarget)) {
+                close();
+            }
+        });
+        select.addEventListener("change", sync);
+        select.form?.addEventListener("reset", () => window.setTimeout(sync));
+
+        select.classList.add("nice-select-native");
+        select.tabIndex = -1;
+        select.setAttribute("aria-hidden", "true");
+        select.after(wrapper);
+        wrapper.append(button, list);
+        sync();
+    });
+
+    document.addEventListener("pointerdown", (event) => {
+        if (openPicker && !event.target.closest(".nice-select")) {
+            openPicker();
+        }
+    });
 })();

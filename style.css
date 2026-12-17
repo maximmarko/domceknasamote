@@ -9,7 +9,7 @@
     --white: #ffffff;
     --shadow: 0 25px 60px rgba(18, 22, 20, 0.2);
     --radius: 18px;
-    --cursor-zoom: url("Chalupka/cursor-zoom.png") 16 16;
+    --cursor-zoom: url("Chalupka/cursor-zoom.svg") 11 11, url("Chalupka/cursor-zoom.png") 16 16;
 }
 
 * {
@@ -128,42 +128,51 @@ a {
     z-index: 1;
 }
 
+/* Občasné upozornenie: okolo slova sa obkreslí zlatý ovál, vyplní sa a pomaly zmizne.
+   Kým beží, podčiarknutie sa neukáže; po jeho skončení sa pri myši plynulo objaví. */
 .booking-nav-link-orbit {
     position: absolute;
-    top: -13px;
-    left: -18px;
-    width: calc(100% + 32px);
-    height: calc(100% + 26px);
-    opacity: 0;
-    transition: opacity 0.34s ease;
+    top: -9px;
+    left: -13px;
+    width: calc(100% + 26px);
+    height: calc(100% + 18px);
     pointer-events: none;
     overflow: visible;
-    filter: drop-shadow(0 0 9px rgba(244, 214, 142, 0.28));
+    z-index: -1;
 }
 
 .booking-nav-link-orbit rect {
-    fill: none;
-    stroke: rgba(244, 214, 142, 0.98);
-    stroke-width: 2.2;
+    x: 1px;
+    y: 1px;
+    width: calc(100% - 2px);
+    height: calc(100% - 2px);
+    fill: #a98245;
+    fill-opacity: 0;
+    stroke: #e3c48a;
+    stroke-width: 1.5;
     stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-dasharray: 16 84;
-    stroke-dashoffset: 0;
-    opacity: 0;
+    stroke-dasharray: 100 100;
+    stroke-dashoffset: 100;
+    stroke-opacity: 0;
 }
 
-body.booking-nav-accent-on .booking-nav-link-orbit {
-    opacity: 1;
+.booking-nav-link {
+    isolation: isolate;
+    margin-right: 10px;
 }
 
 body.booking-nav-accent-on .booking-nav-link-orbit rect {
-    animation: bookingNavTrace 2.4s linear 1 forwards,
-        bookingNavGlow 2.4s ease-in-out 1 forwards;
+    animation: bookingNavCapsule 4s ease-in-out 1 both;
 }
 
-body.booking-nav-accent-on .booking-nav-link {
-    color: #fff7e6;
-    text-shadow: 0 0 18px rgba(244, 214, 142, 0.22);
+body.booking-nav-accent-on .nav .booking-nav-link,
+body.booking-nav-accent-on .nav .booking-nav-link:hover {
+    color: var(--white);
+}
+
+body.booking-nav-accent-on .nav .booking-nav-link::after {
+    transform: scaleX(0);
+    transition: none;
 }
 
 .nav a:hover {
@@ -188,24 +197,28 @@ body.booking-nav-accent-on .booking-nav-link {
     transform: scaleX(1);
 }
 
-@keyframes bookingNavTrace {
+@keyframes bookingNavCapsule {
     0% {
         stroke-dashoffset: 100;
+        stroke-opacity: 0;
+        fill-opacity: 0;
+    }
+    6% {
+        stroke-opacity: 1;
+    }
+    36% {
+        stroke-dashoffset: 0;
+        fill-opacity: 0;
+    }
+    52%, 76% {
+        stroke-dashoffset: 0;
+        stroke-opacity: 1;
+        fill-opacity: 0.92;
     }
     100% {
         stroke-dashoffset: 0;
-    }
-}
-
-@keyframes bookingNavGlow {
-    0% {
-        opacity: 0;
-    }
-    20%, 65% {
-        opacity: 0.85;
-    }
-    100% {
-        opacity: 0;
+        stroke-opacity: 0;
+        fill-opacity: 0;
     }
 }
 
@@ -341,7 +354,7 @@ body.booking-nav-accent-on .booking-nav-link {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    body.booking-nav-accent-on .booking-nav-link-orbit {
+    .booking-nav-link-orbit {
         display: none;
     }
 }
@@ -355,7 +368,7 @@ body.booking-nav-accent-on .booking-nav-link {
     text-transform: uppercase;
     border: none;
     cursor: pointer;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    transition: transform 0.3s ease, box-shadow 0.3s ease, filter 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -376,81 +389,53 @@ body.booking-nav-accent-on .booking-nav-link {
     border: 1px solid rgba(255, 255, 255, 0.35);
 }
 
-.primary-btn:hover,
-.ghost-btn:hover {
-    transform: translateY(-2px);
+.primary-btn:focus-visible,
+.ghost-btn:focus-visible,
+.social-arrow:focus-visible,
+.calendar-arrow:focus-visible,
+.calendar-today:focus-visible,
+.lightbox-close:focus-visible,
+.lightbox-arrow:focus-visible,
+.mapa-fullscreen-toggle:focus-visible {
+    outline: 2px solid var(--white);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 6px #8a6630;
+}
+
+@media (hover: hover) {
+    .primary-btn:hover,
+    .ghost-btn:hover {
+        transform: translateY(-2px);
+    }
+
+    .primary-btn:hover {
+        filter: brightness(1.08);
+        box-shadow: 0 16px 32px rgba(169, 130, 69, 0.45);
+    }
+
+    .ghost-btn:hover {
+        background: rgba(255, 255, 255, 0.94);
+        border-color: rgba(255, 255, 255, 0.94);
+        color: var(--forest);
+        box-shadow: 0 14px 28px rgba(10, 15, 12, 0.22);
+    }
+
+    .social-arrow:hover,
+    .calendar-arrow:hover,
+    .calendar-today:hover,
+    .lightbox-close:hover,
+    .lightbox-arrow:hover,
+    .mapa-fullscreen-toggle:hover {
+        filter: brightness(1.1);
+    }
 }
 
 .primary-btn {
     position: relative;
 }
 
-.primary-btn::before,
-.primary-btn::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: 999px;
-    border: 2px solid rgba(255, 255, 255, 0.95);
-    pointer-events: none;
-    opacity: 0;
-    transition: transform 0.35s ease, opacity 0.35s ease;
-}
-
-.primary-btn::before {
-    clip-path: inset(0 50% 0 0);
-    transform: scaleX(0);
-    transform-origin: left;
-}
-
-.primary-btn::after {
-    clip-path: inset(0 0 0 50%);
-    transform: scaleX(0);
-    transform-origin: right;
-}
-
-.primary-btn:hover::before,
-.primary-btn:hover::after,
-.primary-btn:focus-visible::before,
-.primary-btn:focus-visible::after {
-    transform: scaleX(1);
-    opacity: 1;
-}
-
 .ghost-btn {
     position: relative;
-}
-
-.ghost-btn::before,
-.ghost-btn::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: 999px;
-    border: 2px solid rgba(255, 255, 255, 0.95);
-    pointer-events: none;
-    opacity: 0;
-    transition: transform 0.35s ease, opacity 0.35s ease;
-}
-
-.ghost-btn::before {
-    clip-path: inset(0 50% 0 0);
-    transform: scaleX(0);
-    transform-origin: left;
-}
-
-.ghost-btn::after {
-    clip-path: inset(0 0 0 50%);
-    transform: scaleX(0);
-    transform-origin: right;
-}
-
-.ghost-btn:hover::before,
-.ghost-btn:hover::after,
-.ghost-btn:focus-visible::before,
-.ghost-btn:focus-visible::after {
-    transform: scaleX(1);
-    opacity: 1;
 }
 
 .hero {
@@ -612,7 +597,7 @@ body.booking-nav-accent-on .booking-nav-link {
 
 .hero-primary-cta:hover,
 .hero-primary-cta:focus-visible {
-    animation-play-state: paused;
+    animation: none;
 }
 
 .booking-bar {
@@ -888,6 +873,209 @@ body.booking-nav-accent-on .booking-nav-link {
     background: var(--sand);
 }
 
+.reviews {
+    background: var(--sand);
+    display: grid;
+    gap: 40px;
+    justify-items: center;
+}
+
+.reviews-score {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    padding: 8px 18px;
+    border: 1px solid rgba(169, 130, 69, 0.35);
+    border-radius: 999px;
+    background: rgba(255, 253, 248, 0.7);
+    color: #445047;
+    transition: border-color 0.3s ease, background-color 0.3s ease;
+}
+
+.reviews-score strong {
+    font-size: 1.15rem;
+    color: var(--forest);
+}
+
+.reviews-score:hover {
+    border-color: var(--gold-dark);
+    background: #f8edd9;
+}
+
+.reviews-stars {
+    display: inline-flex;
+    gap: 2px;
+    color: #c6a469;
+}
+
+.reviews-stars svg {
+    width: 16px;
+    height: 16px;
+    fill: currentColor;
+}
+
+.reviews-grid {
+    width: 100%;
+    max-width: 1180px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 20px;
+}
+
+.review-card {
+    flex: 1 1 300px;
+    max-width: 380px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 26px 26px 22px;
+    border: 1px solid rgba(198, 164, 105, 0.28);
+    border-radius: 20px;
+    background: #fffdf8;
+    box-shadow: 0 14px 30px rgba(18, 22, 20, 0.06);
+}
+
+.review-card blockquote {
+    flex: 1;
+    color: #3a413b;
+    font-size: 0.98rem;
+    line-height: 1.65;
+}
+
+.review-card blockquote::before {
+    content: "„";
+}
+
+.review-card blockquote::after {
+    content: "“";
+}
+
+.review-card figcaption {
+    font-weight: 600;
+    color: var(--forest);
+}
+
+.review-card figcaption span {
+    font-weight: 400;
+    color: #7a8279;
+}
+
+/* Animácie recenzií: karty sa postupne vysunú, hviezdičky sa rozsvietia jedna po druhej. */
+.review-card {
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+}
+
+@media (hover: hover) {
+    .review-card:hover {
+        transform: translateY(-4px);
+        border-color: rgba(198, 164, 105, 0.55);
+        box-shadow: 0 22px 40px rgba(18, 22, 20, 0.1);
+    }
+}
+
+.js .reviews .reviews-score,
+.js .reviews .review-card,
+.js .reviews .reviews-more {
+    opacity: 0;
+    translate: 0 22px;
+    transition-property: opacity, translate, transform, box-shadow, border-color;
+    transition-duration: 0.7s, 0.7s, 0.35s, 0.35s, 0.35s;
+    transition-timing-function: ease, cubic-bezier(0.22, 1, 0.36, 1), cubic-bezier(0.22, 1, 0.36, 1), ease, ease;
+}
+
+.js .reviews.in-view .reviews-score,
+.js .reviews.in-view .review-card,
+.js .reviews.in-view .reviews-more {
+    opacity: 1;
+    translate: 0 0;
+}
+
+.js .reviews.in-view .reviews-score { transition-delay: 0.15s, 0.15s, 0s, 0s, 0s; }
+.js .reviews.in-view .review-card:nth-child(1) { transition-delay: 0.3s, 0.3s, 0s, 0s, 0s; }
+.js .reviews.in-view .review-card:nth-child(2) { transition-delay: 0.42s, 0.42s, 0s, 0s, 0s; }
+.js .reviews.in-view .review-card:nth-child(3) { transition-delay: 0.54s, 0.54s, 0s, 0s, 0s; }
+.js .reviews.in-view .review-card:nth-child(4) { transition-delay: 0.66s, 0.66s, 0s, 0s, 0s; }
+.js .reviews.in-view .review-card:nth-child(5) { transition-delay: 0.78s, 0.78s, 0s, 0s, 0s; }
+.js .reviews.in-view .reviews-more { transition-delay: 0.95s, 0.95s, 0s, 0s, 0s; }
+
+.js .reviews .reviews-stars svg {
+    opacity: 0.18;
+    transform: scale(0.6);
+}
+
+.js .reviews.in-view .reviews-stars svg {
+    animation: reviewStar 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.js .reviews.in-view .reviews-stars svg:nth-child(1) { animation-delay: 0.3s; }
+.js .reviews.in-view .reviews-stars svg:nth-child(2) { animation-delay: 0.38s; }
+.js .reviews.in-view .reviews-stars svg:nth-child(3) { animation-delay: 0.46s; }
+.js .reviews.in-view .reviews-stars svg:nth-child(4) { animation-delay: 0.54s; }
+.js .reviews.in-view .reviews-stars svg:nth-child(5) { animation-delay: 0.62s; }
+
+.js .reviews.in-view .review-card .reviews-stars svg:nth-child(1) { animation-delay: calc(0.75s + var(--card-delay, 0s)); }
+.js .reviews.in-view .review-card .reviews-stars svg:nth-child(2) { animation-delay: calc(0.83s + var(--card-delay, 0s)); }
+.js .reviews.in-view .review-card .reviews-stars svg:nth-child(3) { animation-delay: calc(0.91s + var(--card-delay, 0s)); }
+.js .reviews.in-view .review-card .reviews-stars svg:nth-child(4) { animation-delay: calc(0.99s + var(--card-delay, 0s)); }
+.js .reviews.in-view .review-card .reviews-stars svg:nth-child(5) { animation-delay: calc(1.07s + var(--card-delay, 0s)); }
+.review-card:nth-child(2) { --card-delay: 0.12s; }
+.review-card:nth-child(3) { --card-delay: 0.24s; }
+.review-card:nth-child(4) { --card-delay: 0.36s; }
+.review-card:nth-child(5) { --card-delay: 0.48s; }
+
+@keyframes reviewStar {
+    from { opacity: 0.18; transform: scale(0.6); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .js .reviews .reviews-score,
+    .js .reviews .review-card,
+    .js .reviews .reviews-more,
+    .js .reviews .reviews-stars svg {
+        opacity: 1;
+        translate: none;
+        transform: none;
+        animation: none;
+        transition: none;
+    }
+}
+
+.reviews-more {
+    color: var(--gold-dark);
+    font-weight: 600;
+    border-bottom: 1px solid currentColor;
+    padding-bottom: 2px;
+}
+
+@media (max-width: 640px) {
+    .reviews {
+        justify-items: stretch;
+    }
+
+    .review-card {
+        max-width: none;
+        padding: 22px 20px 18px;
+    }
+
+    .reviews-more,
+    .reviews-score {
+        justify-self: start;
+    }
+
+    .reviews-score {
+        width: fit-content;
+        max-width: 100%;
+        flex-wrap: nowrap;
+        gap: 8px;
+        padding: 8px 14px;
+        font-size: 0.9rem;
+    }
+}
+
 .social-header {
     display: grid;
     justify-items: center;
@@ -915,7 +1103,7 @@ body.booking-nav-accent-on .booking-nav-link {
     display: grid;
     place-items: center;
     font-size: 1.6rem;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
@@ -931,30 +1119,6 @@ body.booking-nav-accent-on .booking-nav-link {
     right: -10px;
 }
 
-.social-arrow::before,
-.social-arrow::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    border: 2px solid rgba(255, 255, 255, 0.95);
-    pointer-events: none;
-    opacity: 0;
-    transition: transform 0.35s ease, opacity 0.35s ease;
-}
-
-.social-arrow::before {
-    clip-path: inset(0 50% 0 0);
-    transform: scaleX(0);
-    transform-origin: left;
-}
-
-.social-arrow::after {
-    clip-path: inset(0 0 0 50%);
-    transform: scaleX(0);
-    transform-origin: right;
-}
-
 .social-arrow:hover {
     transform: translateY(-50%) scale(1.05);
     box-shadow: 0 12px 22px rgba(24, 34, 28, 0.26);
@@ -965,14 +1129,6 @@ body.booking-nav-accent-on .booking-nav-link {
     opacity: 0.28;
     pointer-events: none;
     box-shadow: 0 6px 12px rgba(24, 34, 28, 0.12);
-}
-
-.social-arrow:hover::before,
-.social-arrow:hover::after,
-.social-arrow:focus-visible::before,
-.social-arrow:focus-visible::after {
-    transform: scaleX(1);
-    opacity: 1;
 }
 
 .social-strip {
@@ -1311,7 +1467,7 @@ body.booking-nav-accent-on .booking-nav-link {
     font-size: 1.4rem;
     line-height: 1;
     cursor: pointer;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
     position: relative;
 }
 
@@ -1330,48 +1486,8 @@ body.booking-nav-accent-on .booking-nav-link {
     letter-spacing: 0.12em;
     font-size: 0.75rem;
     cursor: pointer;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
     position: relative;
-}
-
-.calendar-arrow::before,
-.calendar-arrow::after,
-.calendar-today::before,
-.calendar-today::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    border: 2px solid rgba(255, 255, 255, 0.95);
-    pointer-events: none;
-    opacity: 0;
-    transition: transform 0.35s ease, opacity 0.35s ease;
-}
-
-.calendar-arrow::before,
-.calendar-today::before {
-    clip-path: inset(0 50% 0 0);
-    transform: scaleX(0);
-    transform-origin: left;
-}
-
-.calendar-arrow::after,
-.calendar-today::after {
-    clip-path: inset(0 0 0 50%);
-    transform: scaleX(0);
-    transform-origin: right;
-}
-
-.calendar-arrow:hover::before,
-.calendar-arrow:hover::after,
-.calendar-arrow:focus-visible::before,
-.calendar-arrow:focus-visible::after,
-.calendar-today:hover::before,
-.calendar-today:hover::after,
-.calendar-today:focus-visible::before,
-.calendar-today:focus-visible::after {
-    transform: scaleX(1);
-    opacity: 1;
 }
 
 .calendar-today:hover {
@@ -1737,6 +1853,148 @@ body.booking-nav-accent-on .booking-nav-link {
     box-shadow: 0 0 0 4px rgba(198, 164, 105, 0.12);
 }
 
+/* Vlastný rozbaľovací zoznam (nahrádza základný zoznam prehliadača). */
+.nice-select-native {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.nice-select {
+    position: relative;
+}
+
+.nice-select-button {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border: 1px solid #ccb796;
+    border-radius: 10px;
+    background: #fffdf8;
+    padding: 14px 16px 14px 14px;
+    font-family: "Work Sans", "Segoe UI", sans-serif;
+    font-size: 0.98rem;
+    color: var(--forest);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.nice-select-button.is-placeholder {
+    color: #7a8279;
+}
+
+.nice-select-button::after {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-top: -4px;
+    border-right: 2px solid #2f6d4f;
+    border-bottom: 2px solid #2f6d4f;
+    transform: rotate(45deg);
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), margin 0.3s ease;
+}
+
+.nice-select.is-open .nice-select-button::after {
+    margin-top: 4px;
+    transform: rotate(225deg);
+}
+
+.nice-select-button:hover,
+.nice-select.is-open .nice-select-button {
+    border-color: #c6a469;
+}
+
+.nice-select-button:focus-visible,
+.nice-select.is-open .nice-select-button {
+    outline: none;
+    box-shadow: 0 0 0 4px rgba(198, 164, 105, 0.16);
+}
+
+.nice-select-list {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    max-height: 280px;
+    overflow-y: auto;
+    background: #fffdf8;
+    border: 1px solid rgba(198, 164, 105, 0.45);
+    border-radius: 14px;
+    box-shadow: 0 18px 36px rgba(18, 22, 20, 0.14);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-6px) scale(0.98);
+    transform-origin: top center;
+    transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.28s;
+}
+
+.nice-select.is-open .nice-select-list {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+}
+
+.nice-select-list:focus {
+    outline: none;
+}
+
+.nice-select-option {
+    position: relative;
+    padding: 11px 36px 11px 12px;
+    border-radius: 9px;
+    font-family: "Work Sans", "Segoe UI", sans-serif;
+    font-size: 0.96rem;
+    line-height: 1.35;
+    color: #2b332d;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.nice-select-option.is-placeholder {
+    color: #8a9188;
+}
+
+.nice-select-option.is-active {
+    background: rgba(198, 164, 105, 0.16);
+}
+
+.nice-select-option[aria-selected="true"] {
+    color: var(--forest);
+    font-weight: 600;
+}
+
+.nice-select-option[aria-selected="true"]:not(.is-placeholder)::after {
+    content: "";
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    width: 5px;
+    height: 10px;
+    margin-top: -7px;
+    border-right: 2px solid #a98245;
+    border-bottom: 2px solid #a98245;
+    transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nice-select-list,
+    .nice-select.is-open .nice-select-list,
+    .nice-select-button::after {
+        transition: none;
+    }
+}
+
 .mobile-booking-hint {
     position: fixed;
     inset: 0;
@@ -1994,6 +2252,31 @@ body.booking-nav-accent-on .booking-nav-link {
     padding: 18px 22px;
     border-radius: 18px;
     color: #273028;
+}
+
+/* Riadky cenníka sa pri príchode na sekciu postupne vysunú. */
+.js .pricing-section .pricing-row {
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+}
+
+.js .pricing-section.in-view .pricing-row {
+    opacity: 1;
+    transform: none;
+}
+
+.js .pricing-section.in-view .pricing-row:nth-child(2) { transition-delay: 0.15s, 0.15s, 0s; }
+.js .pricing-section.in-view .pricing-row:nth-child(3) { transition-delay: 0.25s, 0.25s, 0s; }
+.js .pricing-section.in-view .pricing-row:nth-child(4) { transition-delay: 0.35s, 0.35s, 0s; }
+.js .pricing-section.in-view .pricing-row:nth-child(5) { transition-delay: 0.45s, 0.45s, 0s; }
+
+@media (prefers-reduced-motion: reduce) {
+    .js .pricing-section .pricing-row {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
 }
 
 .pricing-row span,
@@ -3052,26 +3335,6 @@ body.booking-nav-accent-on .booking-nav-link {
     pointer-events: none;
 }
 
-.mapa-fullscreen-toggle::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    border: 2px solid rgba(255, 255, 255, 0.95);
-    transform: scaleX(0.72);
-    transform-origin: center;
-    opacity: 0;
-    transition: transform 0.35s ease, opacity 0.35s ease;
-    pointer-events: none;
-    z-index: 1;
-}
-
-.mapa-fullscreen-toggle:hover::before,
-.mapa-fullscreen-toggle:focus-visible::before {
-    transform: scaleX(1);
-    opacity: 1;
-}
-
 .mapa-fullscreen-toggle:hover {
     transform: translateY(-1px);
     box-shadow: 0 11px 20px rgba(24, 34, 28, 0.28);
@@ -3925,7 +4188,7 @@ body.booking-nav-accent-on .booking-nav-link {
     cursor: pointer;
     display: grid;
     place-items: center;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
     box-shadow: 0 8px 18px rgba(24, 34, 28, 0.2);
     overflow: hidden;
     z-index: 30;
@@ -3936,34 +4199,6 @@ body.booking-nav-accent-on .booking-nav-link {
     width: 24px;
     height: 24px;
     pointer-events: none;
-}
-
-.lightbox-close::before,
-.lightbox-close::after,
-.lightbox-arrow::before,
-.lightbox-arrow::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    border: 2px solid rgba(255, 255, 255, 0.95);
-    pointer-events: none;
-    opacity: 0;
-    transition: transform 0.35s ease, opacity 0.35s ease;
-}
-
-.lightbox-close::before,
-.lightbox-arrow::before {
-    clip-path: inset(0 50% 0 0);
-    transform: scaleX(0);
-    transform-origin: left;
-}
-
-.lightbox-close::after,
-.lightbox-arrow::after {
-    clip-path: inset(0 0 0 50%);
-    transform: scaleX(0);
-    transform-origin: right;
 }
 
 .lightbox-close:hover,
@@ -3983,18 +4218,6 @@ body.booking-nav-accent-on .booking-nav-link {
     opacity: 0.28;
     pointer-events: none;
     box-shadow: 0 6px 12px rgba(24, 34, 28, 0.12);
-}
-
-.lightbox-close:hover::before,
-.lightbox-close:hover::after,
-.lightbox-close:focus-visible::before,
-.lightbox-close:focus-visible::after,
-.lightbox-arrow:hover::before,
-.lightbox-arrow:hover::after,
-.lightbox-arrow:focus-visible::before,
-.lightbox-arrow:focus-visible::after {
-    transform: scaleX(1);
-    opacity: 1;
 }
 
 .lightbox-arrow.prev {
