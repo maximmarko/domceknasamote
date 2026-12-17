@@ -1397,7 +1397,7 @@
     }
 
     const load = (element) => element.classList.add("bg-loaded");
-    const sections = document.querySelectorAll(".projects-image, .split-image, .social-card, .closing-cta");
+    const sections = document.querySelectorAll(".projects-image, .split-image, .social-card");
     const loadSlides = () => document.querySelectorAll(".hero-slide").forEach(load);
 
     if (document.readyState === "complete") {
@@ -1492,7 +1492,7 @@
 })();
 
 (() => {
-    const gallery = document.querySelector(".gallery-grid");
+    const gallery = document.querySelector(".gallery-sections");
     const lightbox = document.querySelector(".lightbox");
     if (!gallery || !lightbox) {
         return;
