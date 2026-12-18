@@ -2604,10 +2604,10 @@
         {
             title: "Dom\u010Dek na samote",
             description: "Hlavna lokalita",
-            lat: 48.776715805040354,
-            lng: 19.65578883211096,
+            lat: 48.776203,
+            lng: 19.655639,
             season: "always",
-            url: "https://maps.google.com/?q=48.776715805040354,19.65578883211096"
+            url: "https://maps.google.com/?q=48.776203,19.655639"
         }
     ];
 
@@ -2670,13 +2670,31 @@
         { featureType: "water", elementType: "geometry", stylers: [{ color: "#c9d6ea" }] }
     ];
 
+    const mainLocation = allLocations.find((loc) => loc.season === "always") || allLocations[0];
+    const homeButton = document.querySelector("#mapa-home");
+    const countLabel = document.querySelector("#mapa-count");
+
+    // Vzdušná vzdialenosť od domčeka v kilometroch.
+    const getDistanceKm = (loc) => {
+        const rad = Math.PI / 180;
+        const dLat = (Number(loc.lat) - Number(mainLocation.lat)) * rad;
+        const dLng = (Number(loc.lng) - Number(mainLocation.lng)) * rad;
+        const a = Math.sin(dLat / 2) ** 2
+            + Math.cos(Number(mainLocation.lat) * rad) * Math.cos(Number(loc.lat) * rad) * Math.sin(dLng / 2) ** 2;
+        return 12742 * Math.asin(Math.sqrt(a));
+    };
+    const formatDistance = (loc) => {
+        const km = getDistanceKm(loc);
+        return `${km < 10 ? km.toFixed(1).replace(".", ",") : Math.round(km)} km`;
+    };
+
     const getVisibleLocations = () => {
         if (!hasFilters) {
             return allLocations;
         }
-        return allLocations.filter((loc) => {
-            return loc.season === "always" || loc.season === activeSeason;
-        });
+        return allLocations
+            .filter((loc) => loc.season === "always" || loc.season === activeSeason)
+            .sort((a, b) => getDistanceKm(a) - getDistanceKm(b));
     };
 
     const updateFilterButtons = () => {
@@ -2686,6 +2704,7 @@
         filterButtons.forEach((btn) => {
             const isActive = btn.getAttribute("data-season-filter") === activeSeason;
             btn.classList.toggle("active", isActive);
+            btn.setAttribute("aria-pressed", String(isActive));
         });
     };
 
@@ -2693,12 +2712,21 @@
         if (!hasList) {
             return;
         }
-        list.innerHTML = visibleLocations.map((loc, i) => `
-            <button class="mapa-item${loc.id === activeId ? " active" : ""}" type="button" data-map-id="${loc.id}">
-                <span class="mapa-item-title">${loc.title || `Miesto ${i + 1}`}</span>
-                <span class="mapa-item-desc">${loc.description || ""}</span>
+        const places = visibleLocations.filter((loc) => loc.season !== "always");
+        list.innerHTML = places.map((loc, i) => `
+            <button class="mapa-item${loc.id === activeId ? " active" : ""}" type="button" data-map-id="${loc.id}" style="--i:${Math.min(i, 8)}">
+                <img class="mapa-item-photo" src="${loc.thumb || loc.image || ""}" alt="" width="72" height="72" loading="lazy" />
+                <span class="mapa-item-text">
+                    <span class="mapa-item-title">${loc.title || `Miesto ${i + 1}`}</span>
+                    <span class="mapa-item-desc">${loc.description || ""}</span>
+                </span>
+                <span class="mapa-item-distance">${formatDistance(loc)}</span>
             </button>
         `).join("");
+        list.scrollTo(0, 0);
+        if (countLabel) {
+            countLabel.textContent = `${places.length} ${places.length === 1 ? "miesto" : places.length < 5 ? "miesta" : "miest"}.`;
+        }
     };
 
     const setActiveCard = (id) => {
@@ -2709,6 +2737,28 @@
         cards.forEach((card) => {
             card.classList.toggle("active", card.getAttribute("data-map-id") === id);
         });
+        homeButton?.classList.toggle("active", mainLocation.id === id);
+        revealCard(id);
+    };
+
+    // Posunie iba samotný zoznam, nie celú stránku.
+    const revealCard = (id) => {
+        const card = list?.querySelector(`[data-map-id="${id}"]`);
+        if (!card) {
+            return;
+        }
+        const box = list.getBoundingClientRect();
+        const rect = card.getBoundingClientRect();
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const options = { behavior: reduced ? "auto" : "smooth" };
+        if (list.scrollWidth > list.clientWidth + 4) {
+            options.left = list.scrollLeft + rect.left - box.left - (box.width - rect.width) / 2;
+        } else if (rect.top < box.top || rect.bottom > box.bottom) {
+            options.top = list.scrollTop + rect.top - box.top - (box.height - rect.height) / 2;
+        } else {
+            return;
+        }
+        list.scrollTo(options);
     };
 
     const isMobileLayout = () => window.matchMedia("(max-width: 960px)").matches;
@@ -2762,8 +2812,18 @@
             setActiveCard(mainLoc.id);
         }
 
-        map.setCenter(initialView.center);
-        map.setZoom(initialView.zoom);
+        if (cfg.fitRoute) {
+            const bounds = new google.maps.LatLngBounds();
+            [...visibleLocations, ...routePath].forEach((point) => {
+                bounds.extend({ lat: Number(point.lat), lng: Number(point.lng) });
+            });
+            map.fitBounds(bounds, isMobileLayout()
+                ? { top: 64, right: 26, bottom: 70, left: 62 }
+                : { top: 84, right: 64, bottom: 110, left: 84 });
+        } else {
+            map.setCenter(initialView.center);
+            map.setZoom(initialView.zoom);
+        }
         if (infoWindow) {
             infoWindow.close();
         }
@@ -2774,11 +2834,13 @@
         if (!map || visibleLocations.length === 0) {
             return;
         }
+        // Na malej mape ukáže domček a najbližšie miesta, aby neboli všetky v jednej skupine.
+        const shown = isMobileLayout() ? visibleLocations.slice(0, 6) : visibleLocations;
         const bounds = new google.maps.LatLngBounds();
-        visibleLocations.forEach((loc) => {
+        shown.forEach((loc) => {
             bounds.extend({ lat: Number(loc.lat), lng: Number(loc.lng) });
         });
-        map.fitBounds(bounds, 90);
+        map.fitBounds(bounds, isMobileLayout() ? 44 : 70);
         google.maps.event.addListenerOnce(map, "idle", () => {
             if ((map.getZoom() || minAllowedZoom) < minAllowedZoom) {
                 map.setZoom(minAllowedZoom);
@@ -2841,6 +2903,30 @@
         routeFlow = null;
     };
 
+    // Malé šípky po celej ceste, ktoré sa pomaly posúvajú smerom k domčeku.
+    const ROUTE_ARROW_GAP = 42;
+    const getRouteArrows = (offset) => ({
+        icon: {
+            path: "M -2.8 1.6 L 0 -1.6 L 2.8 1.6",
+            scale: 1,
+            strokeColor: "#ffffff",
+            strokeOpacity: 1,
+            strokeWeight: 2
+        },
+        offset: `${offset}px`,
+        repeat: `${ROUTE_ARROW_GAP}px`
+    });
+
+    // Pri priblížení čiara zoslabne, aby bolo pod ňou vidieť skutočnú cestu na snímke.
+    const updateRouteOpacity = () => {
+        if (!routeGlow || !routeLine) {
+            return;
+        }
+        const fade = Math.min(1, Math.max(0, ((map.getZoom() || 0) - 16.4) / 1.4));
+        routeGlow.setOptions({ strokeOpacity: 0.95 - (fade * 0.7) });
+        routeLine.setOptions({ strokeOpacity: 1 - (fade * 0.7) });
+    };
+
     const createRouteOverlay = () => {
         if (!map || !window.google || routePath.length < 2) {
             return;
@@ -2852,18 +2938,18 @@
         routeGlow = new google.maps.Polyline({
             path: smoothRoutePath,
             geodesic: false,
-            strokeColor: "#8b6934",
-            strokeOpacity: 0.38,
-            strokeWeight: 12,
+            strokeColor: "#ffffff",
+            strokeOpacity: 0.95,
+            strokeWeight: isMobileLayout() ? 10 : 14,
             zIndex: 1
         });
 
         routeLine = new google.maps.Polyline({
             path: smoothRoutePath,
             geodesic: false,
-            strokeColor: "#f0c26a",
-            strokeOpacity: 0.9,
-            strokeWeight: 6,
+            strokeColor: "#b07a22",
+            strokeOpacity: 1,
+            strokeWeight: isMobileLayout() ? 6 : 9,
             zIndex: 2
         });
 
@@ -2872,81 +2958,28 @@
             geodesic: false,
             strokeOpacity: 0,
             zIndex: 3,
-            icons: [
-                {
-                    icon: {
-                        path: google.maps.SymbolPath.CIRCLE,
-                        scale: 1,
-                        strokeColor: "#9fe8ff",
-                        strokeOpacity: 0.85,
-                        strokeWeight: 2,
-                        fillColor: "#59d3f5",
-                        fillOpacity: 0.22
-                    },
-                    offset: "0%",
-                    repeat: "0"
-                },
-                {
-                    icon: {
-                        path: "M 0 -11 L 9 8 Q 10 10 8 10 L -8 10 Q -10 10 -9 8 Z",
-                        scale: 1.08,
-                        strokeColor: "#f4fbff",
-                        strokeOpacity: 0.95,
-                        strokeWeight: 2.4,
-                        fillColor: "#44c6e8",
-                        fillOpacity: 1,
-                        anchor: new google.maps.Point(0, 2)
-                    },
-                    offset: "0%",
-                    repeat: "0"
-                }
-            ]
+            icons: [getRouteArrows(0)]
         });
 
         routeGlow.setMap(map);
         routeLine.setMap(map);
         routeFlow.setMap(map);
+        updateRouteOpacity();
 
-        let startTime = null;
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            return;
+        }
+
+        let lastOffset = 0;
         const animateRoute = (timestamp) => {
             if (!routeFlow) {
                 routeAnimationFrame = null;
                 return;
             }
-            if (!startTime) {
-                startTime = timestamp;
-            }
-            const elapsed = timestamp - startTime;
-            const progressValue = (elapsed * 0.0018) % 100;
-            const progress = progressValue.toFixed(2);
-            const icons = routeFlow.get("icons");
-            if (icons && icons[0] && icons[1]) {
-                const pulseCycle = (elapsed % 900) / 900;
-                const pulseEase = 1 - Math.pow(1 - pulseCycle, 2);
-                const pulseScale = 1 + (pulseEase * 16);
-                const fadeWindow = 5;
-                const fadeIn = Math.min(1, progressValue / fadeWindow);
-                const fadeOut = Math.min(1, (100 - progressValue) / fadeWindow);
-                const routeFade = Math.min(fadeIn, fadeOut);
-                const arrowStrokeOpacity = 0.95 * routeFade;
-                const arrowFillOpacity = 1 * routeFade;
-                const pulseStrokeOpacity = 0.85 * (1 - pulseCycle) * routeFade;
-                const pulseFillOpacity = 0.22 * (1 - pulseCycle) * routeFade;
-
-                icons[0].offset = `${progress}%`;
-                icons[0].icon = {
-                    ...icons[0].icon,
-                    scale: pulseScale,
-                    strokeOpacity: pulseStrokeOpacity,
-                    fillOpacity: pulseFillOpacity
-                };
-                icons[1].offset = `${progress}%`;
-                icons[1].icon = {
-                    ...icons[1].icon,
-                    strokeOpacity: arrowStrokeOpacity,
-                    fillOpacity: arrowFillOpacity
-                };
-                routeFlow.set("icons", icons);
+            const offset = Math.floor((timestamp * 0.014) % ROUTE_ARROW_GAP);
+            if (offset !== lastOffset) {
+                lastOffset = offset;
+                routeFlow.set("icons", [getRouteArrows(offset)]);
             }
             routeAnimationFrame = window.requestAnimationFrame(animateRoute);
         };
@@ -2991,14 +3024,14 @@
         if (loc.image) {
             const img = document.createElement("img");
             img.className = "map-pin-image";
-            img.src = loc.image;
-            img.alt = loc.title || "";
+            img.src = loc.thumb || loc.image;
+            img.alt = "";
             node.appendChild(img);
         }
 
         const label = document.createElement("span");
         label.className = "map-pin-label";
-        label.textContent = loc.title || "Miesto";
+        label.textContent = loc.pinLabel || loc.title || "Miesto";
         label.setAttribute("aria-hidden", "true");
         node.appendChild(label);
 
@@ -3006,12 +3039,152 @@
     };
 
     let HtmlMapMarker = null;
+    let clusters = [];
+    let clusterZoom = null;
+    const CLUSTER_DISTANCE = 46;
+
+    const clearClusters = () => {
+        clusters.forEach((cluster) => cluster.marker.setMap(null));
+        clusters = [];
+        clusterZoom = null;
+    };
 
     const clearMarkers = () => {
+        clearClusters();
         markers.forEach((entry) => {
             entry.marker.setMap(null);
         });
         markers = [];
+    };
+
+    const toWorldPixel = (position, scale) => {
+        const sin = Math.sin(position.lat() * Math.PI / 180);
+        return {
+            x: (position.lng() / 360 + 0.5) * scale,
+            y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * scale
+        };
+    };
+
+    // Skupinu alebo bod, ktorý by zakryl domček, odsunie tesne vedľa neho.
+    const getClusterPosition = (group, zoom) => {
+        const scale = 256 * 2 ** zoom;
+        const home = markers.find((entry) => entry.id === mainLocation.id);
+        let { x, y } = group;
+        if (home) {
+            const homePixel = toWorldPixel(home.position, scale);
+            const distance = Math.hypot(x - homePixel.x, y - homePixel.y);
+            const minDistance = 58;
+            if (distance < minDistance) {
+                const ratio = distance > 1 ? minDistance / distance : 0;
+                x = homePixel.x + (x - homePixel.x) * ratio;
+                y = ratio ? homePixel.y + (y - homePixel.y) * ratio : homePixel.y + minDistance;
+            }
+        }
+        const lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * y / scale))) * 180 / Math.PI;
+        return new google.maps.LatLng(lat, (x / scale - 0.5) * 360);
+    };
+
+    // Body, ktoré by sa pri danom priblížení prekrývali, sa zoskupia. Domček ostáva vždy samostatne.
+    const groupMarkers = (zoom) => {
+        const scale = 256 * 2 ** zoom;
+        const groups = [];
+        markers.forEach((entry) => {
+            if (entry.id === mainLocation.id) {
+                return;
+            }
+            const { x, y } = toWorldPixel(entry.position, scale);
+            const group = groups.find((item) => Math.hypot(item.x - x, item.y - y) < CLUSTER_DISTANCE);
+            if (group) {
+                const size = group.entries.length;
+                group.x = (group.x * size + x) / (size + 1);
+                group.y = (group.y * size + y) / (size + 1);
+                group.entries.push(entry);
+            } else {
+                groups.push({ x, y, entries: [entry] });
+            }
+        });
+        return groups;
+    };
+
+    const zoomToEntries = (entries) => {
+        const bounds = new google.maps.LatLngBounds();
+        entries.forEach((entry) => bounds.extend(entry.position));
+        let zoom = (map.getZoom() || minAllowedZoom) + 1;
+        while (zoom < 18 && groupMarkers(zoom).some((group) => group.entries.length === entries.length && group.entries.every((entry) => entries.includes(entry)))) {
+            zoom += 1;
+        }
+        infoWindow?.close();
+        map.setZoom(zoom);
+        map.panTo(bounds.getCenter());
+    };
+
+    const updateClusters = () => {
+        const zoom = map ? map.getZoom() : null;
+        if (!hasList || !HtmlMapMarker || !Number.isFinite(zoom) || zoom === clusterZoom) {
+            return;
+        }
+        clearClusters();
+        clusterZoom = zoom;
+        markers.forEach((entry) => entry.content.classList.remove("is-clustered"));
+        groupMarkers(zoom).forEach((group) => {
+            const { entries } = group;
+            if (entries.length === 1) {
+                entries[0].marker.position = getClusterPosition(group, zoom);
+                entries[0].marker.draw();
+                return;
+            }
+            entries.forEach((entry) => entry.content.classList.add("is-clustered"));
+            const names = entries.map((entry) => visibleLocations.find((loc) => loc.id === entry.id)?.title).filter(Boolean);
+            const content = document.createElement("div");
+            content.className = "map-pin map-cluster";
+            content.setAttribute("role", "button");
+            content.setAttribute("tabindex", "0");
+            content.setAttribute("aria-label", `Priblížiť miesta: ${names.join(", ")}`);
+            const count = document.createElement("span");
+            count.className = "map-cluster-count";
+            count.textContent = String(entries.length);
+            const label = document.createElement("span");
+            label.className = "map-pin-label";
+            label.setAttribute("aria-hidden", "true");
+            label.textContent = names.join(", ");
+            content.append(count, label);
+            clusters.push({
+                ids: entries.map((entry) => entry.id),
+                content,
+                marker: new HtmlMapMarker({
+                    position: getClusterPosition(group, zoom),
+                    mapRef: map,
+                    content,
+                    onClick: () => zoomToEntries(entries)
+                })
+            });
+        });
+    };
+
+    // Prepojenie karty v zozname s bodom (alebo skupinou) na mape.
+    const highlightPin = (id) => {
+        markers.forEach((entry) => entry.content.classList.toggle("is-linked", entry.id === id));
+        clusters.forEach((cluster) => cluster.content.classList.toggle("is-linked", cluster.ids.includes(id)));
+    };
+    const highlightCard = (id) => {
+        list?.querySelectorAll(".mapa-item").forEach((card) => {
+            card.classList.toggle("is-linked", card.getAttribute("data-map-id") === id);
+        });
+    };
+
+    const showOnMap = (id) => {
+        const markerEntry = markers.find((item) => item.id === id);
+        if (!map || !markerEntry) {
+            return;
+        }
+        let zoom = map.getZoom() || 12;
+        while (zoom < 18 && groupMarkers(zoom).some((group) => group.entries.length > 1 && group.entries.includes(markerEntry))) {
+            zoom += 1;
+        }
+        if (zoom !== map.getZoom()) {
+            map.setZoom(zoom);
+        }
+        map.panTo(markerEntry.position);
     };
 
     const placeMarkers = () => {
@@ -3053,7 +3226,7 @@
                 }
 
                 draw() {
-                    const projection = this.getProjection();
+                    const projection = this.getMap() ? this.getProjection() : null;
                     if (!projection) {
                         return;
                     }
@@ -3084,16 +3257,26 @@
         visibleLocations.forEach((loc, index) => {
             const position = { lat: Number(loc.lat), lng: Number(loc.lng) };
             const latLng = new google.maps.LatLng(position.lat, position.lng);
+            const content = buildMarkerContent(loc);
+            if (hasList) {
+                content.addEventListener("mouseenter", () => highlightCard(loc.id));
+                content.addEventListener("mouseleave", () => highlightCard(""));
+            }
             const marker = new HtmlMapMarker({
                 position: latLng,
                 mapRef: map,
-                content: buildMarkerContent(loc),
+                content,
                 onClick: () => activateLocation(loc.id)
             });
 
-            markers.push({ id: loc.id, marker, position: latLng });
+            markers.push({ id: loc.id, marker, content, position: latLng });
             bounds.extend(position);
         });
+
+        if (hasList) {
+            updateClusters();
+            return;
+        }
 
         if (initialView && initialView.center && Number.isFinite(initialView.zoom)) {
             return;
@@ -3125,7 +3308,7 @@
         activeId = id;
         setActiveCard(id);
 
-        const markerPosition = markerEntry.position || markerEntry.marker.getPosition();
+        const markerPosition = markerEntry.marker.getPosition();
         if (typeof window.openMapLightbox === "function" && (loc.lightboxSrc || loc.lightboxText)) {
             window.openMapLightbox({
                 src: loc.lightboxSrc || loc.image || "",
@@ -3173,7 +3356,7 @@
             ? `<img class="map-balloon-image" src="${loc.image}" alt="${loc.title || "Miesto"}" />`
             : "";
         window.setTimeout(() => {
-            infoWindow.setOptions({ disableAutoPan: keepCamera });
+            infoWindow.setOptions({ disableAutoPan: keepCamera && !hasList });
             infoWindow.setContent(`
                 <div class="map-balloon">
                     ${imageBlock}
@@ -3218,11 +3401,20 @@
                 return;
             }
             const id = String(btn.getAttribute("data-map-id"));
-            const markerEntry = markers.find((item) => item.id === id);
-            if (map && markerEntry) {
-                map.panTo(markerEntry.position || markerEntry.marker.getPosition());
-            }
+            showOnMap(id);
             activateLocation(id);
+        });
+        const linkFromCard = (event) => {
+            const card = event.target instanceof Element ? event.target.closest("[data-map-id]") : null;
+            highlightPin(card ? String(card.getAttribute("data-map-id")) : "");
+        };
+        list.addEventListener("mouseover", linkFromCard);
+        list.addEventListener("focusin", linkFromCard);
+        list.addEventListener("mouseleave", () => highlightPin(""));
+        list.addEventListener("focusout", () => highlightPin(""));
+        homeButton?.addEventListener("click", () => {
+            showOnMap(mainLocation.id);
+            activateLocation(mainLocation.id);
         });
     }
 
@@ -3257,15 +3449,13 @@
                 return;
             }
             activeSeason = season;
+            activeId = "";
+            homeButton?.classList.remove("active");
             updateFilterButtons();
             visibleLocations = getVisibleLocations();
             renderList();
             placeMarkers();
-            if (isFullscreenMap) {
-                focusSeasonOverview();
-            } else {
-                focusMainLocation();
-            }
+            focusSeasonOverview();
         });
     });
 
@@ -3280,6 +3470,7 @@
             zoom: 12,
             minZoom: minAllowedZoom,
             mapTypeId,
+            isFractionalZoomEnabled: Boolean(cfg.fitRoute),
             mapTypeControl: false,
             streetViewControl: false,
             fullscreenControl: false,
@@ -3300,8 +3491,12 @@
         visibleLocations = getVisibleLocations();
         placeMarkers();
         createRouteOverlay();
+        map.addListener("zoom_changed", updateRouteOpacity);
         status.hidden = true;
-        if (!focusInitialView()) {
+        if (hasList) {
+            map.addListener("zoom_changed", updateClusters);
+            focusSeasonOverview();
+        } else if (!focusInitialView()) {
             focusMainLocation();
         }
     };

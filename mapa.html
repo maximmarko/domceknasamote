@@ -48,7 +48,7 @@
         <a href="contact.html">Kontakt</a>
     </nav>
 
-    <main class="mapa-shell">
+    <main class="mapa-shell mapa-okolie">
         <section class="mapa-hero" data-animate="fade">
             <span class="eyebrow dark">Mapa</span>
             <h1>Objavte okolie domčeka na mape</h1>
@@ -61,21 +61,24 @@
         <section class="mapa-layout" data-animate="up">
             <aside class="mapa-panel">
                 <h2>Zauj&iacute;mav&eacute; miesta</h2>
-                <p class="mapa-sub">
-                    Hlavn&aacute; lokalita je v&zcaron;dy zobrazen&aacute;. Vyberte kateg&oacute;riu ostatn&yacute;ch miest.
-                </p>
-                <div class="mapa-filters" role="tablist" aria-label="Filter kategórií">
-                    <button class="mapa-filter active" type="button" data-season-filter="summer">Leto</button>
-                    <button class="mapa-filter" type="button" data-season-filter="winter">Zima</button>
-                    <button class="mapa-filter" type="button" data-season-filter="restaurants">Reštaurácie</button>
+                <div class="mapa-filters" role="group" aria-label="Filter kategórií">
+                    <button class="mapa-filter active" type="button" data-season-filter="summer" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/></svg>Leto</button>
+                    <button class="mapa-filter" type="button" data-season-filter="winter" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/></svg>Zima</button>
+                    <button class="mapa-filter" type="button" data-season-filter="restaurants" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2 0-3-2-3-5s1.500-6 3-6z"/></svg>Reštaurácie</button>
                 </div>
+                <p class="mapa-sub"><span id="mapa-count"></span> Vzdialenosti sú vzdušnou čiarou od domčeka.</p>
                 <div class="mapa-list" id="mapa-list"></div>
+                <button class="mapa-home" id="mapa-home" type="button">
+                    <img src="Chalupka/web/okolie/domcek-mapa-200.webp" alt="" width="40" height="40" />
+                    <span>Domček na Samote</span>
+                    <small>Ukázať na mape</small>
+                </button>
             </aside>
             <div class="mapa-canvas-wrap">
                 <div class="mapa-fs-filters" aria-label="Filter sezony vo fullscreene">
-                    <button class="mapa-filter" type="button" data-season-filter="summer">Leto</button>
-                    <button class="mapa-filter" type="button" data-season-filter="winter">Zima</button>
-                    <button class="mapa-filter" type="button" data-season-filter="restaurants">Reštaurácie</button>
+                    <button class="mapa-filter active" type="button" data-season-filter="summer" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/></svg>Leto</button>
+                    <button class="mapa-filter" type="button" data-season-filter="winter" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/></svg>Zima</button>
+                    <button class="mapa-filter" type="button" data-season-filter="restaurants" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2 0-3-2-3-5s1.500-6 3-6z"/></svg>Reštaurácie</button>
                 </div>
                 <div class="mapa-zoom-controls" aria-label="Zoom mapy">
                     <button class="mapa-zoom-btn" id="mapa-zoom-in" type="button" aria-label="Priblizit mapu">+</button>
@@ -137,99 +140,113 @@
                 {
                     title: "Domček na samote",
                     description: "Hlavná lokalita",
-                    lat: 48.776715805040354, lng: 19.65578883211096, season: "always",
-                    image: "Chalupka/web/domcek-mapa.webp",
-                    url: "https://maps.google.com/?q=48.776715805040354,19.65578883211096"
+                    lat: 48.776203, lng: 19.655639, season: "always",
+                    image: "Chalupka/web/okolie/domcek-mapa-520.webp",
+                    thumb: "Chalupka/web/okolie/domcek-mapa-200.webp",
+                    url: "https://maps.google.com/?q=48.776203,19.655639"
                 },
                 {
                     title: "Lesnícky skanzen Vydrovo",
                     description: "Lesnícky náučný areál; overte aktuálne dni sprístupnenia",
                     lat: 48.739444, lng: 19.652778, season: "summer",
-                    image: "Chalupka/activity-vydrovo.jpg",
+                    image: "Chalupka/web/okolie/activity-vydrovo-520.webp",
+                    thumb: "Chalupka/web/okolie/activity-vydrovo-200.webp",
                     url: "https://maps.google.com/?q=48.739444,19.652778"
                 },
                 {
                     title: "Bystrianska jaskyňa",
                     description: "Prehliadka jaskyne v Bystrej",
                     lat: 48.840069, lng: 19.594610, season: "summer",
-                    image: "Chalupka/activity-cave.jpg",
+                    image: "Chalupka/web/okolie/activity-cave-520.webp",
+                    thumb: "Chalupka/web/okolie/activity-cave-200.webp",
                     url: "https://maps.google.com/?q=48.840069,19.594610"
                 },
                 {
                     title: "Vyhliadková veža Horné Lazy",
                     description: "Peší výlet s výhľadom na Brezno",
                     lat: 48.81857, lng: 19.60502, season: "summer",
-                    image: "Chalupka/activity-horne-lazy.jpg",
+                    image: "Chalupka/web/okolie/activity-horne-lazy-520.webp",
+                    thumb: "Chalupka/web/okolie/activity-horne-lazy-200.webp",
                     url: "https://maps.google.com/?q=48.81857,19.60502"
                 },
                 {
                     title: "Kráľova hoľa zo Šumiaca",
                     description: "Náročnejšia celodenná túra zo Šumiaca",
                     lat: 48.882831, lng: 20.139075, season: "summer",
-                    image: "Chalupka/activity-kralova-hola.jpg",
+                    image: "Chalupka/web/okolie/activity-kralova-hola-520.webp",
+                    thumb: "Chalupka/web/okolie/activity-kralova-hola-200.webp",
                     url: "https://www.google.com/maps/dir/?api=1&origin=48.84,20.129722&destination=48.882831,20.139075&travelmode=walking"
                 },
                 {
                     title: "Ski Telgárt",
                     description: "Lyžovanie pod Kráľovou hoľou",
                     lat: 48.85075464739414, lng: 20.204340811716044, season: "winter",
-                    image: "Chalupka/activity-ski-telgart.jpg",
+                    image: "Chalupka/web/okolie/activity-ski-telgart-520.webp",
+                    thumb: "Chalupka/web/okolie/activity-ski-telgart-200.webp",
                     url: "https://maps.google.com/?q=48.85075464739414,20.204340811716044"
                 },
                 {
                     title: "Bežky Telgárt – Šumiac",
                     description: "Bežkárske trate podľa snehových podmienok; východisko Šumiac",
                     lat: 48.84, lng: 20.129722, season: "winter",
-                    image: "Chalupka/activity-bezky-telgart.jpg",
+                    image: "Chalupka/web/okolie/activity-bezky-telgart-520.webp",
+                    thumb: "Chalupka/web/okolie/activity-bezky-telgart-200.webp",
                     url: "https://maps.google.com/?q=48.84,20.129722"
                 },
                 {
                     title: "Red Horse Restaurant",
                     description: "Reštaurácia pri Double Red Cars Museum, Brezno",
                     lat: 48.7986183, lng: 19.6312599, season: "restaurants",
-                    image: "Chalupka/restaurant-red-horse.jpg",
+                    image: "Chalupka/web/okolie/restaurant-red-horse-520.webp",
+                    thumb: "Chalupka/web/okolie/restaurant-red-horse-200.webp",
                     url: "https://maps.google.com/?q=48.7986183,19.6312599"
                 },
                 {
                     title: "Salaš Zbojská",
                     description: "Tradičná slovenská kuchyňa v sedle Zbojská",
                     lat: 48.74499162658753, lng: 19.853517365485096, season: "restaurants",
-                    image: "Chalupka/restaurant-zbojska-food.jpg",
+                    image: "Chalupka/web/okolie/restaurant-zbojska-food-520.webp",
+                    thumb: "Chalupka/web/okolie/restaurant-zbojska-food-200.webp",
                     url: "https://maps.google.com/?q=48.74499162658753,19.853517365485096"
                 },
                 {
                     title: "Pizzeria Barbaricum",
                     description: "Pizzeria na námestí, Brezno",
                     lat: 48.807744, lng: 19.6440387, season: "restaurants",
-                    image: "Chalupka/restaurant-barbaricum.jpg",
+                    image: "Chalupka/web/okolie/restaurant-barbaricum-520.webp",
+                    thumb: "Chalupka/web/okolie/restaurant-barbaricum-200.webp",
                     url: "https://maps.google.com/?q=48.807744,19.6440387"
                 },
                 {
                     title: "Reštaurácia Dvojka",
                     description: "Reštaurácia v centre Brezna",
                     lat: 48.8057915, lng: 19.6431392, season: "restaurants",
-                    image: "Chalupka/restaurant-dvojka.jpg",
+                    image: "Chalupka/web/okolie/restaurant-dvojka-520.webp",
+                    thumb: "Chalupka/web/okolie/restaurant-dvojka-200.webp",
                     url: "https://maps.google.com/?q=48.8057915,19.6431392"
                 },
                 {
                     title: "Reštaurácia ELF",
                     description: "Reštaurácia v centre Brezna",
                     lat: 48.805291, lng: 19.6420744, season: "restaurants",
-                    image: "Chalupka/restaurant-elf.jpg",
+                    image: "Chalupka/web/okolie/restaurant-elf-520.webp",
+                    thumb: "Chalupka/web/okolie/restaurant-elf-200.webp",
                     url: "https://maps.google.com/?q=48.805291,19.6420744"
                 },
                 {
                     title: "Mlyn Bystrá",
                     description: "Reštaurácia a penzión, Bystrá",
                     lat: 48.850498235322, lng: 19.605376124382, season: "restaurants",
-                    image: "Chalupka/restaurant-mlyn.jpg",
+                    image: "Chalupka/web/okolie/restaurant-mlyn-520.webp",
+                    thumb: "Chalupka/web/okolie/restaurant-mlyn-200.webp",
                     url: "https://maps.google.com/?q=48.850498235322,19.605376124382"
                 },
                 {
                     title: "Koliba pod Urbanovým vrchom",
                     description: "Reštaurácia pri Ski Čierny Balog",
                     lat: 48.74820923110817, lng: 19.634570897122057, season: "restaurants",
-                    image: "Chalupka/restaurant-koliba.jpg",
+                    image: "Chalupka/web/okolie/restaurant-koliba-520.webp",
+                    thumb: "Chalupka/web/okolie/restaurant-koliba-200.webp",
                     url: "https://maps.google.com/?q=Koliba+pod+Urbanovym+vrchom+Cierny+Balog"
                 },
                 {
@@ -238,7 +255,8 @@
                     lat: 48.7463480219968,
                     lng: 19.657303518601918,
                     season: "summer",
-                    image: "Chalupka/cernohronska.jpg",
+                    image: "Chalupka/web/okolie/cernohronska-520.webp",
+                    thumb: "Chalupka/web/okolie/cernohronska-200.webp",
                     url: "https://maps.google.com/?q=48.7463480219968,19.657303518601918"
                 },
                 {
@@ -247,7 +265,8 @@
                     lat: 48.765873662275844,
                     lng: 19.62456419015173,
                     season: "summer",
-                    image: "Chalupka/hroncianska_dolina.jpg",
+                    image: "Chalupka/web/okolie/hroncianska_dolina-520.webp",
+                    thumb: "Chalupka/web/okolie/hroncianska_dolina-200.webp",
                     url: "https://maps.google.com/?q=48.765873662275844,19.62456419015173"
                 },
                 {
@@ -256,7 +275,8 @@
                     lat: 48.7954703807645,
                     lng: 19.582312171781755,
                     season: "summer",
-                    image: "Chalupka/cyklodreziny.jpg",
+                    image: "Chalupka/web/okolie/cyklodreziny-520.webp",
+                    thumb: "Chalupka/web/okolie/cyklodreziny-200.webp",
                     url: "https://maps.google.com/?q=48.7954703807645,19.582312171781755"
                 },
                 {
@@ -265,7 +285,8 @@
                     lat: 48.73874450785157,
                     lng: 19.685335797121553,
                     season: "summer",
-                    image: "Chalupka/rozhladna_pusty_vrch.jpg",
+                    image: "Chalupka/web/okolie/rozhladna_pusty_vrch-520.webp",
+                    thumb: "Chalupka/web/okolie/rozhladna_pusty_vrch-200.webp",
                     url: "https://maps.google.com/?q=48.73874450785157,19.685335797121553"
                 },
                 {
@@ -274,7 +295,8 @@
                     lat: 48.74820923110817,
                     lng: 19.634570897122057,
                     season: "winter",
-                    image: "Chalupka/ski_cierny_balog.jpg",
+                    image: "Chalupka/web/okolie/ski_cierny_balog-520.webp",
+                    thumb: "Chalupka/web/okolie/ski_cierny_balog-200.webp",
                     url: "https://maps.google.com/?q=48.74820923110817,19.634570897122057"
                 },
                 {
@@ -283,7 +305,8 @@
                     lat: 48.63577461175177,
                     lng: 19.64640138002385,
                     season: "winter",
-                    image: "Chalupka/web/bezky_lom_nad_rimavicou.webp",
+                    image: "Chalupka/web/okolie/bezky_lom_nad_rimavicou-520.webp",
+                    thumb: "Chalupka/web/okolie/bezky_lom_nad_rimavicou-200.webp",
                     url: "https://maps.google.com/?q=48.63577461175177,19.64640138002385"
                 },
                 {
@@ -292,7 +315,8 @@
                     lat: 48.846346198940104,
                     lng: 19.620717510621898,
                     season: "winter",
-                    image: "Chalupka/myto_ski_bike.jpg",
+                    image: "Chalupka/web/okolie/myto_ski_bike-520.webp",
+                    thumb: "Chalupka/web/okolie/myto_ski_bike-200.webp",
                     url: "https://maps.google.com/?q=48.846346198940104,19.620717510621898"
                 },
                 {
@@ -301,7 +325,8 @@
                     lat: 48.86864617473703,
                     lng: 19.59157835295312,
                     season: "winter",
-                    image: "Chalupka/ski_tale.jpg",
+                    image: "Chalupka/web/okolie/ski_tale-520.webp",
+                    thumb: "Chalupka/web/okolie/ski_tale-200.webp",
                     url: "https://maps.google.com/?q=48.86864617473703,19.59157835295312"
                 },
                 {
@@ -310,7 +335,8 @@
                     lat: 48.944863765199905,
                     lng: 19.5898300885294,
                     season: "winter",
-                    image: "Chalupka/ski_jasna.jpg",
+                    image: "Chalupka/web/okolie/ski_jasna-520.webp",
+                    thumb: "Chalupka/web/okolie/ski_jasna-200.webp",
                     url: "https://maps.google.com/?q=48.944863765199905,19.5898300885294"
                 },
                 {
@@ -319,7 +345,8 @@
                     lat: 48.90527863159609,
                     lng: 19.736795953999636,
                     season: "winter",
-                    image: "Chalupka/bezecke_trate_certovica.jpg",
+                    image: "Chalupka/web/okolie/bezecke_trate_certovica-520.webp",
+                    thumb: "Chalupka/web/okolie/bezecke_trate_certovica-200.webp",
                     url: "https://maps.google.com/?q=48.90527863159609,19.736795953999636"
                 }
             ]

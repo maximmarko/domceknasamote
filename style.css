@@ -3754,6 +3754,318 @@ body.booking-nav-accent-on .nav .booking-nav-link::after {
     z-index: 1;
 }
 
+/* ── V okolí: karty s fotkou, filtre a skupiny bodov ─────────── */
+.mapa-okolie .mapa-layout:not(.mapa-fullscreen) {
+    grid-template-columns: minmax(340px, 410px) minmax(0, 1fr);
+}
+
+.mapa-okolie .mapa-panel {
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    background: rgba(255, 253, 248, 0.86);
+}
+
+.mapa-okolie .mapa-filters,
+.mapa-okolie .mapa-fs-filters {
+    grid-template-columns: auto auto auto;
+    gap: 6px;
+}
+
+.mapa-okolie .mapa-fs-filters {
+    width: auto;
+}
+
+.mapa-okolie .mapa-filter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 42px;
+    padding: 0 12px;
+    grid-column: auto;
+    font-family: "Work Sans", "Segoe UI", sans-serif;
+    font-size: 0.9rem;
+    letter-spacing: 0;
+    text-transform: none;
+    white-space: nowrap;
+}
+
+.mapa-filter svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.mapa-okolie .mapa-filter.active {
+    background: var(--forest);
+    border-color: var(--forest);
+    box-shadow: none;
+}
+
+.mapa-okolie .mapa-sub {
+    font-size: 0.84rem;
+}
+
+.mapa-okolie .mapa-list {
+    grid-auto-rows: max-content;
+    gap: 8px;
+    padding: 2px 8px 2px 2px;
+    scrollbar-color: rgba(169, 130, 69, 0.5) transparent;
+}
+
+.mapa-okolie .mapa-item {
+    grid-template-columns: 72px minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    align-items: start;
+    align-content: center;
+    gap: 3px 12px;
+    padding: 8px 12px 8px 8px;
+    background: #fffdf8;
+    font-family: "Work Sans", "Segoe UI", sans-serif;
+    text-align: left;
+    animation: mapaItemIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 40ms);
+}
+
+@keyframes mapaItemIn {
+    from { opacity: 0; transform: translateY(10px); }
+}
+
+.mapa-item-photo {
+    grid-row: 1 / 3;
+    align-self: center;
+    width: 72px;
+    height: 72px;
+    border-radius: 10px;
+    object-fit: cover;
+    display: block;
+}
+
+/* Názov a vzdialenosť sú v jednom riadku, popis má pod nimi celú šírku. */
+.mapa-item-text {
+    display: contents;
+}
+
+.mapa-okolie .mapa-item-title {
+    grid-area: 1 / 2;
+    align-self: end;
+}
+
+.mapa-okolie .mapa-item-desc {
+    grid-area: 2 / 2 / 3 / 4;
+    line-height: 1.35;
+}
+
+.mapa-item-distance {
+    grid-area: 1 / 3;
+    margin-top: 2px;
+    color: #8a6630;
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.mapa-okolie .mapa-item.is-linked,
+.mapa-okolie .mapa-item.active {
+    border-color: var(--gold-dark);
+    background: #fbf3e4;
+}
+
+.mapa-home {
+    display: grid;
+    grid-template-columns: 40px 1fr auto;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 4px 0;
+    border: 0;
+    border-top: 1px solid rgba(198, 164, 105, 0.35);
+    background: none;
+    color: var(--forest);
+    font-family: "Work Sans", "Segoe UI", sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+
+.mapa-home img {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.mapa-home small {
+    color: #8a6630;
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.mapa-home:hover small {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.mapa-okolie .mapa-item:focus-visible,
+.mapa-okolie .mapa-filter:focus-visible,
+.mapa-home:focus-visible {
+    outline: 2px solid var(--gold-dark);
+    outline-offset: 1px;
+}
+
+.mapa-okolie .map-pin {
+    width: 44px;
+    height: 44px;
+}
+
+.mapa-okolie .map-pin.always {
+    width: 58px;
+    height: 58px;
+}
+
+.mapa-okolie .map-pin.is-clustered {
+    display: none;
+}
+
+.mapa-okolie .map-cluster {
+    display: grid;
+    place-items: center;
+    background: var(--forest);
+    color: #ffffff;
+    z-index: 2;
+}
+
+.map-cluster-count {
+    font: 700 1rem/1 "Work Sans", "Segoe UI", sans-serif;
+}
+
+.mapa-okolie .map-pin.is-linked {
+    z-index: 10;
+    box-shadow: 0 0 0 4px var(--gold-dark), 0 12px 22px rgba(18, 22, 20, 0.3);
+}
+
+.mapa-okolie .map-pin.is-linked .map-pin-label {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+}
+
+@media (max-width: 960px) {
+    .mapa-okolie .mapa-layout:not(.mapa-fullscreen) {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    /* Popis je na karte hneď pod mapou, v bubline by odsunul tlačidlo Trasa. */
+    .mapa-okolie .mapa-layout:not(.mapa-fullscreen) .map-balloon p {
+        display: none;
+    }
+
+    /* Na mobile: filtre, pod nimi mapa a potom karty do strany. */
+    .mapa-okolie .mapa-layout:not(.mapa-fullscreen) .mapa-panel {
+        display: contents;
+    }
+
+    .mapa-okolie .mapa-panel h2 {
+        display: none;
+    }
+
+    .mapa-okolie .mapa-filters { order: 1; }
+    .mapa-okolie .mapa-canvas-wrap { order: 2; }
+    .mapa-okolie .mapa-list { order: 3; }
+    .mapa-okolie .mapa-sub { order: 4; }
+    .mapa-okolie .mapa-home { order: 5; }
+
+    .mapa-okolie .mapa-layout:not(.mapa-fullscreen) .mapa-canvas-wrap,
+    .mapa-okolie .mapa-layout:not(.mapa-fullscreen) .mapa-canvas {
+        height: 400px;
+        min-height: 0;
+    }
+
+    .mapa-okolie .mapa-list {
+        display: flex;
+        gap: 10px;
+        margin-inline: -6vw;
+        padding: 2px 6vw 8px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scroll-snap-type: x proximity;
+        scroll-padding-inline: 6vw;
+        scrollbar-width: none;
+    }
+
+    .mapa-okolie .mapa-list::-webkit-scrollbar {
+        display: none;
+    }
+
+    .mapa-okolie .mapa-item {
+        flex: 0 0 min(300px, 80vw);
+        scroll-snap-align: center;
+    }
+}
+
+@media (max-width: 560px) {
+    .mapa-okolie .mapa-fs-filters {
+        top: 64px;
+    }
+}
+
+@media (max-width: 420px) {
+    .mapa-okolie .mapa-filter {
+        padding: 0 9px;
+        gap: 5px;
+        font-size: 0.86rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mapa-okolie .mapa-item {
+        animation: none;
+    }
+}
+
+/* Kontakt: názvy bodov sú na mape stále viditeľné. */
+.kontakt-page .map-pin,
+.kontakt-page .map-pin.always {
+    width: 60px;
+    height: 60px;
+    border-width: 3px;
+}
+
+.kontakt-page .map-pin-label {
+    top: calc(100% + 8px);
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 999px;
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+    white-space: nowrap;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.kontakt-page .map-pin.always .map-pin-label {
+    background: var(--forest);
+    color: #ffffff;
+}
+
+@media (max-width: 960px) {
+    .kontakt-page .map-pin,
+    .kontakt-page .map-pin.always {
+        width: 44px;
+        height: 44px;
+    }
+
+    .kontakt-page .map-pin-label {
+        padding: 5px 10px;
+        font-size: 12px;
+    }
+}
+
 .leaflet-map-pin-wrap {
     background: transparent;
     border: 0;
