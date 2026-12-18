@@ -4066,6 +4066,55 @@ body.booking-nav-accent-on .nav .booking-nav-link::after {
     }
 }
 
+/* Značka parkoviska na mape v Kontakte. */
+.map-parking {
+    position: absolute;
+    z-index: 2;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.map-parking.is-hidden {
+    display: none;
+}
+
+.map-parking span {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 2px solid #ffffff;
+    border-radius: 8px;
+    background: #1f5fae;
+    color: #ffffff;
+    font: 700 16px/1 "Work Sans", "Segoe UI", sans-serif;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.map-parking small {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #233126;
+    font: 600 12px/1.4 "Work Sans", "Segoe UI", sans-serif;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.map-parking.is-near span {
+    width: 36px;
+    height: 36px;
+    font-size: 21px;
+}
+
+.map-parking.is-near small {
+    display: block;
+}
+
 .leaflet-map-pin-wrap {
     background: transparent;
     border: 0;

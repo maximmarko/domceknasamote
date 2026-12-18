@@ -2987,6 +2987,38 @@
         routeAnimationFrame = window.requestAnimationFrame(animateRoute);
     };
 
+    // Parkovisko je len značka na mape; názov sa ukáže až pri priblížení, aby neprekrýval domček.
+    let parkingContent = null;
+    const updateParking = () => {
+        const zoom = map.getZoom() || 0;
+        parkingContent?.classList.toggle("is-hidden", zoom < 15.8);
+        parkingContent?.classList.toggle("is-near", zoom >= 17.2);
+    };
+    const createParkingMarker = () => {
+        const lat = Number(cfg.parking?.lat);
+        const lng = Number(cfg.parking?.lng);
+        if (!HtmlMapMarker || !Number.isFinite(lat) || !Number.isFinite(lng)) {
+            return;
+        }
+        parkingContent = document.createElement("div");
+        parkingContent.className = "map-parking";
+        parkingContent.setAttribute("role", "img");
+        parkingContent.setAttribute("aria-label", "Parkovisko");
+        const sign = document.createElement("span");
+        sign.textContent = "P";
+        const label = document.createElement("small");
+        label.textContent = "Parkovisko";
+        parkingContent.append(sign, label);
+        new HtmlMapMarker({
+            position: new google.maps.LatLng(lat, lng),
+            mapRef: map,
+            content: parkingContent,
+            onClick: () => {}
+        });
+        updateParking();
+        map.addListener("zoom_changed", updateParking);
+    };
+
     const toggleFullscreenMap = (forceState) => {
         isFullscreenMap = typeof forceState === "boolean" ? forceState : !isFullscreenMap;
         layout.classList.toggle("mapa-fullscreen", isFullscreenMap);
@@ -3492,6 +3524,7 @@
         placeMarkers();
         createRouteOverlay();
         map.addListener("zoom_changed", updateRouteOpacity);
+        createParkingMarker();
         status.hidden = true;
         if (hasList) {
             map.addListener("zoom_changed", updateClusters);
