@@ -17,7 +17,7 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Domček na Samote s terasou a výhľadom do krajiny" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=20261222-1" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Work+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
@@ -63,12 +63,17 @@
             <div class="availability-calendar-shell">
                 <div class="availability-calendar-main">
                     <div class="calendar-header">
+                        <h2 class="calendar-title" id="calendar-title" aria-live="polite">Kalendár</h2>
+                        <p class="calendar-lead"><strong>Rezervovať môžete až na rok dopredu.</strong> Vyberte si mesiac:</p>
                         <div class="calendar-nav">
-                            <button class="calendar-arrow" type="button" data-action="prev" aria-label="Previous month">‹</button>
-                            <h2 id="calendar-title">September 2025</h2>
-                            <button class="calendar-arrow" type="button" data-action="next" aria-label="Next month">›</button>
+                            <button class="calendar-arrow" type="button" data-action="prev" aria-label="Predchádzajúci mesiac">‹</button>
+                            <div class="calendar-months" id="calendar-months" role="group" aria-label="Výber mesiaca"></div>
+                            <button class="calendar-arrow" type="button" data-action="next" aria-label="Ďalší mesiac">›</button>
                         </div>
-                        <button class="calendar-today" type="button" data-action="today">Aktuálny mesiac</button>
+                        <div class="calendar-shortcuts">
+                            <button class="calendar-nearest" type="button" data-action="nearest" disabled>Najbližší voľný termín</button>
+                            <button class="calendar-today" type="button" data-action="today" hidden>Späť na aktuálny mesiac</button>
+                        </div>
                         <div class="calendar-legend">
                             <span class="legend-item available">Voľné</span>
                             <span class="legend-item selected">Vybrané</span>
@@ -77,9 +82,13 @@
                         </div>
                     </div>
                     <p class="calendar-selection-status" id="calendar-selection-status">
-                        Kliknite na voľný deň a potom vyberte posledný deň pobytu.
+                        Kliknite na deň príchodu a potom na deň odchodu.
                     </p>
                     <div class="calendar-grid" id="calendar-grid"></div>
+                    <button class="calendar-more" id="calendar-more" type="button" data-action="more" hidden>
+                        <span class="calendar-more-label">Zobraziť ďalšie mesiace</span>
+                        <span class="calendar-more-months" id="calendar-more-months"></span>
+                    </button>
                 </div>
 
                 <aside class="booking-panel" id="booking-panel" hidden aria-live="polite">
@@ -371,6 +380,6 @@
             approvalCalendarId: "8710a06546b2ee7d08b9b6faf00286be9036681f8092ec64150650c81adea127@group.calendar.google.com"
         };
     </script>
-    <script src="script.js"></script>
+    <script src="script.js?v=20261222-1"></script>
 </body>
 </html>

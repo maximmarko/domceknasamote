@@ -77,7 +77,10 @@
     const calendarTitle = document.querySelector("#calendar-title");
     const calendarGrid = document.querySelector("#calendar-grid");
     const calendarSection = document.querySelector(".availability-calendar");
-    const calendarMain = document.querySelector(".availability-calendar-main");
+    const calendarHeader = document.querySelector(".calendar-header");
+    const calendarMonths = document.querySelector("#calendar-months");
+    const calendarMore = document.querySelector("#calendar-more");
+    const calendarMoreMonths = document.querySelector("#calendar-more-months");
     const selectionStatus = document.querySelector("#calendar-selection-status");
     const bookingPanel = document.querySelector("#booking-panel");
     const bookingFrom = document.querySelector("#booking-from");
@@ -117,6 +120,9 @@
     const mobileBookingHintDismiss = document.querySelector("#mobile-booking-hint-dismiss");
     const bookingConfig = window.BOOKING_CONFIG || {};
     const calendarTodayButton = calendarSection?.querySelector('[data-action="today"]');
+    const calendarNearestButton = calendarSection?.querySelector('[data-action="nearest"]');
+    const calendarPrevButton = calendarSection?.querySelector('[data-action="prev"]');
+    const calendarNextButton = calendarSection?.querySelector('[data-action="next"]');
 
     if (!calendarTitle || !calendarGrid || !calendarSection) {
         return;
@@ -147,8 +153,13 @@
     const reservationOwnerEmail = String(bookingConfig.ownerEmail || "").trim();
     const approvalCalendarId = String(bookingConfig.approvalCalendarId || calendarId).trim();
     const visibleMonthCount = 2;
+    // Rezervovať sa dá na 12 mesiacov dopredu; obsadenosť sa načítava pre celé toto obdobie.
+    const bookableMonthCount = 12;
+    const lastMonthIndex = bookableMonthCount - visibleMonthCount;
     let bookedDates = new Set();
-    let loadedRange = null;
+    let bookingsLoaded = false;
+    let suggestedDates = new Set();
+    let suggestionNotice = "";
     let selectedStart = null;
     let selectedEnd = null;
     let isSubmittingReservation = false;
@@ -449,6 +460,11 @@
             return;
         }
 
+        if (suggestionNotice) {
+            selectionStatus.textContent = suggestionNotice;
+            return;
+        }
+
         const { start, end } = getDisplayedSelection();
 
         if (start && end) {
@@ -458,14 +474,14 @@
 
         if (start) {
             selectionStatus.textContent = usesTouchCalendarSelection()
-                ? `Začiatok pobytu: ${formatDisplayDate(start)}. Kliknite na posledný deň pobytu.`
-                : `Začiatok pobytu: ${formatDisplayDate(start)}. Vyberte alebo potiahnite po posledný deň pobytu.`;
+                ? `Začiatok pobytu: ${formatDisplayDate(start)}. Kliknite na deň odchodu.`
+                : `Začiatok pobytu: ${formatDisplayDate(start)}. Kliknite na deň odchodu alebo k nemu potiahnite.`;
             return;
         }
 
         selectionStatus.textContent = usesTouchCalendarSelection()
-            ? "Kliknite na prvý a posledný voľný deň pobytu. Zobrazené sú dva mesiace naraz pre jednoduchší výber termínu."
-            : "Kliknite alebo potiahnite po voľných dňoch. Zobrazené sú dva mesiace naraz pre jednoduchší výber termínu.";
+            ? "Kliknite na deň príchodu a potom na deň odchodu."
+            : "Kliknite na deň príchodu a potom na deň odchodu, alebo medzi nimi potiahnite myšou.";
     };
 
     const updateBookingPanel = () => {
@@ -766,7 +782,9 @@
             } else if (isPast) {
                 cell.className = "calendar-cell unavailable";
             } else {
-                cell.className = "calendar-cell available";
+                cell.className = suggestedDates.has(dateKey)
+                    ? "calendar-cell available suggested"
+                    : "calendar-cell available";
                 cell.dataset.date = dateKey;
                 cell.setAttribute("role", "button");
                 cell.setAttribute("tabindex", "0");
@@ -804,6 +822,92 @@
         return panel;
     };
 
+    const getBookableMonth = (index) => new Date(today.getFullYear(), today.getMonth() + index, 1);
+
+    const getMonthIndex = (date) =>
+        (date.getFullYear() - today.getFullYear()) * 12 + date.getMonth() - today.getMonth();
+
+    const formatMonthPair = (startIndex) => {
+        const first = getBookableMonth(startIndex);
+        const last = getBookableMonth(Math.min(startIndex + visibleMonthCount, bookableMonthCount) - 1);
+        const lastLabel = `${monthNames[last.getMonth()]} ${last.getFullYear()}`;
+        if (first.getTime() === last.getTime()) {
+            return lastLabel;
+        }
+        return first.getFullYear() === last.getFullYear()
+            ? `${monthNames[first.getMonth()]} – ${lastLabel}`
+            : `${monthNames[first.getMonth()]} ${first.getFullYear()} – ${lastLabel}`;
+    };
+
+    const buildMonthStrip = () => {
+        if (!calendarMonths) {
+            return;
+        }
+        for (let index = 0; index < bookableMonthCount; index += 1) {
+            const monthDate = getBookableMonth(index);
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "calendar-month-chip";
+            button.dataset.monthIndex = String(index);
+
+            const name = document.createElement("span");
+            name.textContent = monthNames[monthDate.getMonth()];
+            const year = document.createElement("small");
+            year.textContent = String(monthDate.getFullYear());
+            button.append(name, " ", year);
+            calendarMonths.appendChild(button);
+        }
+    };
+
+    const updateMonthControls = () => {
+        const currentIndex = getMonthIndex(currentMonth);
+        const nextIndex = currentIndex + visibleMonthCount;
+        calendarTitle.textContent = formatMonthPair(currentIndex);
+
+        if (calendarPrevButton) {
+            calendarPrevButton.disabled = currentIndex <= 0;
+        }
+        if (calendarNextButton) {
+            calendarNextButton.disabled = currentIndex >= lastMonthIndex;
+        }
+        if (calendarTodayButton) {
+            calendarTodayButton.hidden = currentIndex === 0;
+        }
+        if (calendarNearestButton) {
+            calendarNearestButton.disabled = !bookingsLoaded;
+        }
+        if (calendarMore) {
+            calendarMore.hidden = nextIndex >= bookableMonthCount;
+            if (calendarMoreMonths && !calendarMore.hidden) {
+                calendarMoreMonths.textContent = formatMonthPair(nextIndex);
+            }
+        }
+
+        calendarMonths?.querySelectorAll(".calendar-month-chip").forEach((chip) => {
+            const index = Number(chip.dataset.monthIndex);
+            const isShown = index >= currentIndex && index < nextIndex;
+            chip.classList.toggle("is-active", isShown);
+            chip.setAttribute("aria-pressed", String(isShown));
+        });
+    };
+
+    // Posúva len samotný pás mesiacov, nie celú stránku.
+    const scrollMonthStrip = () => {
+        const activeChip = calendarMonths?.querySelector(".calendar-month-chip.is-active");
+        if (!activeChip) {
+            return;
+        }
+        calendarMonths.scrollTo({
+            left: activeChip.offsetLeft - calendarMonths.firstElementChild.offsetLeft,
+            behavior: motionAllowed() ? "smooth" : "auto",
+        });
+    };
+
+    const clearSuggestion = () => {
+        suggestedDates = new Set();
+        suggestionNotice = "";
+    };
+
     const renderCalendar = () => {
         calendarGrid.innerHTML = "";
         const { start: displayStart, end: displayEnd } = getDisplayedSelection();
@@ -813,8 +917,7 @@
             calendarGrid.appendChild(renderMonthGrid(monthDate, displayStart, displayEnd));
         }
 
-        const secondVisibleMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + visibleMonthCount - 1, 1);
-        calendarTitle.textContent = `${monthNames[currentMonth.getMonth()]} ${currentMonth.getFullYear()} - ${monthNames[secondVisibleMonth.getMonth()]} ${secondVisibleMonth.getFullYear()}`;
+        updateMonthControls();
         updateSelectionStatus();
         updateBookingPanel();
 
@@ -829,7 +932,6 @@
                     { duration: 420, delay: index * 60, easing: easeOut, fill: "backwards" }
                 );
             });
-            calendarTitle.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: "ease-out" });
         }
         pendingMonthAnimation = 0;
     };
@@ -845,8 +947,7 @@
 
     const fetchBookings = async () => {
         const rangeStart = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-        const rangeEnd = new Date(today.getFullYear(), today.getMonth() + 13, 1);
-        loadedRange = { start: rangeStart, end: rangeEnd };
+        const rangeEnd = new Date(today.getFullYear(), today.getMonth() + bookableMonthCount + 1, 1);
 
         const timeMin = rangeStart.toISOString();
         const timeMax = rangeEnd.toISOString();
@@ -877,60 +978,71 @@
             });
 
             bookedDates = nextBooked;
+            bookingsLoaded = true;
         } catch (error) {
             return;
         }
     };
 
-    const shiftMonth = (direction) => {
-        pendingMonthAnimation = direction;
-        currentMonth = new Date(
-            currentMonth.getFullYear(),
-            currentMonth.getMonth() + direction,
-            1
-        );
-        const visibleRangeEnd = new Date(
-            currentMonth.getFullYear(),
-            currentMonth.getMonth() + visibleMonthCount,
-            1
-        );
-        if (
-            loadedRange &&
-            (currentMonth < loadedRange.start || visibleRangeEnd > loadedRange.end)
-        ) {
-            fetchBookings().then(() => {
-                syncSelectionWithAvailability();
-                renderCalendar();
-            });
-            return;
-        }
+    const showMonth = (index) => {
+        const currentIndex = getMonthIndex(currentMonth);
+        const targetIndex = Math.min(Math.max(index, 0), lastMonthIndex);
+        pendingMonthAnimation = Math.sign(targetIndex - currentIndex);
+        currentMonth = getBookableMonth(targetIndex);
         renderCalendar();
+        scrollMonthStrip();
     };
 
-    const goToCurrentMonth = () => {
-        const isAlreadyOnCurrentMonth =
-            currentMonth.getFullYear() === today.getFullYear() &&
-            currentMonth.getMonth() === today.getMonth();
+    const goToMonth = (index) => {
+        clearSuggestion();
+        showMonth(index);
+    };
 
-        if (isAlreadyOnCurrentMonth) {
-            calendarTodayButton?.classList.remove("calendar-today-pulse");
-            void calendarTodayButton?.offsetWidth;
-            calendarTodayButton?.classList.add("calendar-today-pulse");
+    const showMoreMonths = () => {
+        goToMonth(getMonthIndex(currentMonth) + visibleMonthCount);
+        calendarHeader?.scrollIntoView({ behavior: motionAllowed() ? "smooth" : "auto", block: "start" });
+        calendarMonths?.querySelector(".calendar-month-chip.is-active")?.focus({ preventScroll: true });
+    };
 
-            calendarMain?.classList.remove("calendar-current-highlight");
-            void calendarMain?.offsetWidth;
-            calendarMain?.classList.add("calendar-current-highlight");
+    // Prvý termín, v ktorom sa dajú rezervovať aspoň dve noci (vrátane voľného dňa odchodu).
+    const findNearestStay = () => {
+        const limit = getBookableMonth(bookableMonthCount);
+        const start = new Date(today);
+        while (start < limit) {
+            const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 2);
+            if (end < limit && isRangeSelectable(start, end)) {
+                return { start, end };
+            }
+            start.setDate(start.getDate() + 1);
+        }
+        return null;
+    };
 
-            window.setTimeout(() => {
-                calendarTodayButton?.classList.remove("calendar-today-pulse");
-                calendarMain?.classList.remove("calendar-current-highlight");
-            }, 900);
+    const showNearestStay = () => {
+        if (!bookingsLoaded) {
+            return;
+        }
+        if (selectedStart && !selectedEnd) {
+            selectedStart = null;
+        }
+
+        const stay = findNearestStay();
+        if (!stay) {
+            clearSuggestion();
+            suggestionNotice = "V najbližších 12 mesiacoch nie je voľný termín aspoň na 2 noci. Skúste nás kontaktovať.";
+            renderCalendar();
             return;
         }
 
-        pendingMonthAnimation = currentMonth > today ? -1 : 1;
-        currentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-        renderCalendar();
+        suggestedDates = new Set(getInclusiveRange(stay.start, stay.end).map(formatDateKey));
+        suggestionNotice = `Najbližší voľný termín na 2 noci: ${formatDisplayDate(stay.start)} – ${formatDisplayDate(stay.end)}. Kliknite na deň príchodu a potom na deň odchodu.`;
+        showMonth(getMonthIndex(stay.start));
+
+        const firstCell = calendarGrid.querySelector(".calendar-cell.suggested");
+        const rect = firstCell?.getBoundingClientRect();
+        if (rect && (rect.top < 120 || rect.bottom > window.innerHeight - 40)) {
+            firstCell.scrollIntoView({ behavior: motionAllowed() ? "smooth" : "auto", block: "center" });
+        }
     };
 
     const selectDate = (date) => {
@@ -938,6 +1050,7 @@
             return;
         }
 
+        clearSuggestion();
         hideReservationForm();
 
         if (!selectedStart || (selectedStart && selectedEnd)) {
@@ -971,6 +1084,7 @@
         }
 
         suppressCalendarClick = true;
+        clearSuggestion();
         hideReservationForm();
         pointerSelectionStartBeforeDrag = selectedStart;
         pointerSelectionEndBeforeDrag = selectedEnd;
@@ -1068,20 +1182,29 @@
             return;
         }
 
-        if (suppressCalendarClick) {
+        const control = target.closest("[data-action], [data-month-index]");
+        if (control instanceof HTMLElement) {
             suppressCalendarClick = false;
+            const currentIndex = getMonthIndex(currentMonth);
+            if (control.dataset.monthIndex) {
+                goToMonth(Number(control.dataset.monthIndex));
+            } else if (control.dataset.action === "prev") {
+                goToMonth(currentIndex - 1);
+            } else if (control.dataset.action === "next") {
+                goToMonth(currentIndex + 1);
+            } else if (control.dataset.action === "today") {
+                goToMonth(0);
+            } else if (control.dataset.action === "more") {
+                showMoreMonths();
+            } else if (control.dataset.action === "nearest") {
+                showNearestStay();
+            }
             return;
         }
 
-        const action = target.getAttribute("data-action");
-        if (action === "prev") {
-            shiftMonth(-1);
-        }
-        if (action === "next") {
-            shiftMonth(1);
-        }
-        if (action === "today") {
-            goToCurrentMonth();
+        if (suppressCalendarClick) {
+            suppressCalendarClick = false;
+            return;
         }
 
         const dateTarget = target.closest("[data-date]");
@@ -1358,6 +1481,8 @@
         }
     });
 
+    buildMonthStrip();
+    updateMonthControls();
     fetchBookings()
         .then(() => {
             syncSelectionWithAvailability();

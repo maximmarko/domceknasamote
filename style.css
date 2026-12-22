@@ -393,7 +393,6 @@ body.booking-nav-accent-on .nav .booking-nav-link::after {
 .ghost-btn:focus-visible,
 .social-arrow:focus-visible,
 .calendar-arrow:focus-visible,
-.calendar-today:focus-visible,
 .lightbox-close:focus-visible,
 .lightbox-arrow:focus-visible,
 .mapa-fullscreen-toggle:focus-visible {
@@ -422,7 +421,6 @@ body.booking-nav-accent-on .nav .booking-nav-link::after {
 
     .social-arrow:hover,
     .calendar-arrow:hover,
-    .calendar-today:hover,
     .lightbox-close:hover,
     .lightbox-arrow:hover,
     .mapa-fullscreen-toggle:hover {
@@ -1438,11 +1436,11 @@ body.booking-nav-accent-on .nav .booking-nav-link::after {
 }
 
 .calendar-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 14px;
-    margin-bottom: 24px;
+    display: grid;
+    gap: 16px;
+    margin-bottom: 20px;
+    /* Miesto pre pevné horné menu pri posune na kalendár. */
+    scroll-margin-top: 120px;
 }
 
 .calendar-nav {
@@ -1452,9 +1450,7 @@ body.booking-nav-accent-on .nav .booking-nav-link::after {
     grid-template-columns: 40px minmax(0, 1fr) 40px;
     align-items: center;
     gap: 12px;
-    /* Pevná šírka podľa najdlhšej dvojice mesiacov, aby sa šípky pri listovaní nehýbali. */
-    width: 520px;
-    max-width: 100%;
+    width: 100%;
 }
 
 .calendar-arrow {
@@ -1476,47 +1472,171 @@ body.booking-nav-accent-on .nav .booking-nav-link::after {
     box-shadow: 0 8px 16px rgba(24, 34, 28, 0.15);
 }
 
-.calendar-today {
-    padding: 10px 18px;
-    border-radius: 999px;
-    border: 1px solid rgba(198, 164, 105, 0.55);
-    background: linear-gradient(135deg, var(--gold), var(--gold-dark));
-    color: var(--white);
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    font-size: 0.75rem;
-    cursor: pointer;
-    transition: transform 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
-    position: relative;
+.calendar-arrow:disabled {
+    opacity: 0.35;
+    cursor: default;
+    transform: none;
+    box-shadow: none;
+    filter: none;
 }
 
-.calendar-today:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 16px rgba(24, 34, 28, 0.15);
+/* Názov zobrazených mesiacov len pre čítačky; vizuálne ho nahrádza pás mesiacov. */
+.calendar-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
-.calendar-today.calendar-today-pulse {
-    animation: calendarTodayPulse 0.75s ease;
+.calendar-lead {
+    color: #445047;
+    font-size: 1.05rem;
 }
 
-.availability-calendar-main.calendar-current-highlight .calendar-grid {
-    animation: calendarCurrentGlow 0.85s ease;
-}
-
-#calendar-title {
-    text-align: center;
-    min-width: 0;
-}
-
-.calendar-header h2 {
-    font-family: "Work Sans", "Segoe UI", sans-serif;
-    font-size: 1.5rem;
+.calendar-lead strong {
     color: var(--forest);
-    white-space: normal;
-    line-height: 1.15;
-    text-wrap: balance;
-    overflow-wrap: anywhere;
-    letter-spacing: 0;
+}
+
+.calendar-months {
+    display: flex;
+    gap: 8px;
+    min-width: 0;
+    padding: 4px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+}
+
+.calendar-months::-webkit-scrollbar {
+    display: none;
+}
+
+.calendar-month-chip {
+    flex: 1 0 auto;
+    display: grid;
+    justify-items: center;
+    padding: 8px 14px;
+    border: 1px solid #d8c7a5;
+    border-radius: 12px;
+    background: #fffdf8;
+    color: var(--forest);
+    font: inherit;
+    font-weight: 600;
+    line-height: 1.25;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.calendar-month-chip small {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #6a756e;
+}
+
+.calendar-month-chip.is-active {
+    background: #8a6630;
+    border-color: #8a6630;
+    color: var(--white);
+}
+
+.calendar-month-chip.is-active small {
+    color: rgba(255, 255, 255, 0.88);
+}
+
+.calendar-shortcuts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 20px;
+}
+
+.calendar-nearest,
+.calendar-more {
+    border: 1px solid #8a6630;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.calendar-nearest {
+    padding: 11px 20px;
+    border-radius: 999px;
+    background: transparent;
+    color: #76551f;
+}
+
+.calendar-nearest:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.calendar-today {
+    padding: 8px 0;
+    border: 0;
+    background: none;
+    color: #556259;
+    font: inherit;
+    font-size: 0.95rem;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+}
+
+.calendar-more {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    width: 100%;
+    margin-top: 18px;
+    padding: 16px 20px;
+    border-radius: var(--radius);
+    background: #8a6630;
+    color: var(--white);
+    line-height: 1.35;
+}
+
+.calendar-more[hidden],
+.calendar-today[hidden] {
+    display: none;
+}
+
+.calendar-more-label {
+    font-size: 1.1rem;
+}
+
+.calendar-more-months {
+    font-weight: 500;
+}
+
+.calendar-more-months::after {
+    content: " ›";
+}
+
+.calendar-nearest:focus-visible,
+.calendar-today:focus-visible,
+.calendar-month-chip:focus-visible,
+.calendar-more:focus-visible {
+    outline: 2px solid #1c2a24;
+    outline-offset: 2px;
+}
+
+@media (hover: hover) {
+    .calendar-month-chip:not(.is-active):hover {
+        border-color: var(--gold);
+        background: #f8edd9;
+    }
+
+    .calendar-nearest:not(:disabled):hover {
+        background: #8a6630;
+        color: var(--white);
+    }
+
+    .calendar-more:hover {
+        background: #76551f;
+    }
 }
 
 .calendar-legend {
@@ -1635,6 +1755,12 @@ body.booking-nav-accent-on .nav .booking-nav-link::after {
     box-shadow: 0 6px 14px rgba(120, 90, 40, 0.12);
 }
 
+.calendar-cell.suggested {
+    border-color: #8a6630;
+    background: #f8edd9;
+    box-shadow: 0 0 0 2px rgba(138, 102, 48, 0.35);
+}
+
 .calendar-cell.booked {
     background: #f1e2dd;
     color: #9c5f57;
@@ -1710,33 +1836,6 @@ body.booking-nav-accent-on .nav .booking-nav-link::after {
     100% {
         opacity: 1;
         transform: scale(1);
-    }
-}
-
-@keyframes calendarTodayPulse {
-    0% {
-        transform: scale(1);
-        box-shadow: 0 0 0 rgba(198, 164, 105, 0);
-    }
-    35% {
-        transform: scale(1.04);
-        box-shadow: 0 0 0 10px rgba(198, 164, 105, 0.18);
-    }
-    100% {
-        transform: scale(1);
-        box-shadow: 0 0 0 rgba(198, 164, 105, 0);
-    }
-}
-
-@keyframes calendarCurrentGlow {
-    0% {
-        box-shadow: var(--shadow);
-    }
-    35% {
-        box-shadow: 0 0 0 5px rgba(47, 109, 79, 0.12), 0 22px 42px rgba(18, 22, 20, 0.12);
-    }
-    100% {
-        box-shadow: var(--shadow);
     }
 }
 
@@ -4783,36 +4882,13 @@ body.booking-nav-accent-on .nav .booking-nav-link::after {
 }
 
 @media (max-width: 960px) {
-    #calendar-title {
-        display: grid;
-        place-items: center;
-        min-height: 2.4em;
-    }
-
     .availability-calendar-shell {
         grid-template-columns: 1fr;
-    }
-
-    .calendar-header {
-        display: grid;
-        grid-template-columns: 1fr;
-        align-items: stretch;
-        gap: 16px;
     }
 
     .calendar-nav {
         grid-template-columns: 44px minmax(0, 1fr) 44px;
         gap: 12px;
-        width: 100%;
-    }
-
-    #calendar-title,
-    .calendar-header h2 {
-        font-size: 1.6rem;
-        line-height: 1.15;
-        white-space: normal;
-        text-wrap: balance;
-        overflow-wrap: anywhere;
     }
 
     .calendar-grid {
@@ -5003,17 +5079,23 @@ body.booking-nav-accent-on .nav .booking-nav-link::after {
         gap: 8px;
     }
 
+    /* Na mobile šípky nahrádza posúvanie prstom; pás siaha po okraj, aby bolo vidno, že pokračuje. */
     .calendar-nav {
-        grid-template-columns: 40px minmax(0, 1fr) 40px;
-        gap: 10px;
+        display: block;
+        width: auto;
+        margin-inline: -6vw;
     }
 
-    #calendar-title,
-    .calendar-header h2 {
-        font-size: 1.25rem;
-        white-space: normal;
-        text-wrap: balance;
-        overflow-wrap: anywhere;
+    .calendar-nav .calendar-arrow {
+        display: none;
+    }
+
+    .calendar-months {
+        padding-inline: 6vw;
+    }
+
+    .calendar-month-chip {
+        padding-inline: 12px;
     }
 
     .contact-strip {
