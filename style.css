@@ -3691,6 +3691,42 @@ body.booking-nav-accent-on .nav .booking-nav-link::after {
     padding: 8px 12px;
 }
 
+.map-balloon-facts {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.35;
+}
+
+.map-balloon-facts div {
+    display: grid;
+    grid-template-columns: 70px minmax(0, 1fr);
+    gap: 6px;
+}
+
+.map-balloon-facts dt {
+    color: #6b5a3d;
+}
+
+.map-balloon-facts dd {
+    margin: 0;
+    color: #1f2622;
+    font-weight: 500;
+}
+
+.map-balloon-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.map-balloon a.is-secondary {
+    background: none;
+    color: var(--forest);
+    box-shadow: inset 0 0 0 1px var(--gold-dark);
+}
+
 .gm-style .gm-style-iw-c.map-iw-closing {
     opacity: 0;
     transform: translateY(10px) scale(0.96);
@@ -4009,6 +4045,32 @@ body.booking-nav-accent-on .nav .booking-nav-link::after {
     text-underline-offset: 3px;
 }
 
+.mapa-list-toggle {
+    display: none;
+}
+
+.mapa-cta {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 20px 32px;
+    margin-top: 18px;
+    padding-top: 34px;
+    border-top: 1px solid rgba(169, 130, 69, 0.4);
+}
+
+.mapa-cta h2 {
+    margin-bottom: 6px;
+    color: var(--forest);
+    font-family: "Work Sans", "Segoe UI", sans-serif;
+    font-size: clamp(1.5rem, 2.4vw, 2rem);
+}
+
+.mapa-cta p {
+    color: #3c463e;
+}
+
+.mapa-list-toggle:focus-visible,
 .mapa-okolie .mapa-item:focus-visible,
 .mapa-okolie .mapa-filter:focus-visible,
 .mapa-home:focus-visible {
@@ -4064,6 +4126,25 @@ body.booking-nav-accent-on .nav .booking-nav-link::after {
         display: none;
     }
 
+    /* Fotka je na karte hneď pod mapou, v bubline dá prednosť údajom. */
+    .mapa-okolie .mapa-layout:not(.mapa-fullscreen) .map-balloon.has-facts .map-balloon-image {
+        display: none;
+    }
+
+    /* Dve tlačidlá sa musia zmestiť vedľa seba, inak by sa bublina orezala. */
+    .mapa-okolie .map-balloon-links {
+        flex-wrap: nowrap;
+        gap: 6px;
+    }
+
+    .mapa-okolie .map-balloon-links a {
+        padding: 9px;
+        font-size: 0.76rem;
+        letter-spacing: 0;
+        text-transform: none;
+        white-space: nowrap;
+    }
+
     /* Na mobile: filtre, pod nimi mapa a potom karty do strany. */
     .mapa-okolie .mapa-layout:not(.mapa-fullscreen) .mapa-panel {
         display: contents;
@@ -4076,8 +4157,27 @@ body.booking-nav-accent-on .nav .booking-nav-link::after {
     .mapa-okolie .mapa-filters { order: 1; }
     .mapa-okolie .mapa-canvas-wrap { order: 2; }
     .mapa-okolie .mapa-list { order: 3; }
-    .mapa-okolie .mapa-sub { order: 4; }
-    .mapa-okolie .mapa-home { order: 5; }
+    .mapa-okolie .mapa-list-toggle { order: 4; }
+    .mapa-okolie .mapa-sub { order: 5; }
+    .mapa-okolie .mapa-home { order: 6; }
+
+    .mapa-okolie .mapa-layout {
+        scroll-margin-top: 116px;
+    }
+
+    .mapa-list-toggle {
+        display: block;
+        min-height: 48px;
+        padding: 0 20px;
+        border: 1px solid var(--gold-dark);
+        border-radius: 999px;
+        background: #fffdf8;
+        color: var(--forest);
+        font-family: "Work Sans", "Segoe UI", sans-serif;
+        font-size: 0.95rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
 
     .mapa-okolie .mapa-layout:not(.mapa-fullscreen) .mapa-canvas-wrap,
     .mapa-okolie .mapa-layout:not(.mapa-fullscreen) .mapa-canvas {
@@ -4104,6 +4204,23 @@ body.booking-nav-accent-on .nav .booking-nav-link::after {
     .mapa-okolie .mapa-item {
         flex: 0 0 min(300px, 80vw);
         scroll-snap-align: center;
+    }
+
+    .mapa-okolie .mapa-list.is-expanded {
+        flex-direction: column;
+        margin-inline: 0;
+        padding: 2px 0;
+        overflow: visible;
+    }
+
+    .mapa-okolie .mapa-list.is-expanded .mapa-item {
+        flex: none;
+        width: 100%;
+    }
+
+    .mapa-cta {
+        justify-items: start;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 

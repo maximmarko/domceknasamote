@@ -2768,7 +2768,8 @@
         }))
         : fallbackLocations;
 
-    let activeSeason = "summer";
+    // Od novembra do marca sa stránka otvorí na zimných miestach.
+    let activeSeason = [10, 11, 0, 1, 2].includes(new Date().getMonth()) ? "winter" : "summer";
     let map = null;
     let infoWindow = null;
     let markers = [];
@@ -2798,6 +2799,11 @@
     const mainLocation = allLocations.find((loc) => loc.season === "always") || allLocations[0];
     const homeButton = document.querySelector("#mapa-home");
     const countLabel = document.querySelector("#mapa-count");
+    const listToggle = document.querySelector("#mapa-list-toggle");
+
+    // Bez východiska, takže Google naviguje z miesta, kde hosť práve je.
+    const getDriveUrl = (loc) =>
+        `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(loc.driveTo || `${loc.lat},${loc.lng}`)}&travelmode=driving`;
 
     // Vzdušná vzdialenosť od domčeka v kilometroch.
     const getDistanceKm = (loc) => {
@@ -2852,6 +2858,19 @@
         if (countLabel) {
             countLabel.textContent = `${places.length} ${places.length === 1 ? "miesto" : places.length < 5 ? "miesta" : "miest"}.`;
         }
+        updateListToggle();
+    };
+
+    const updateListToggle = () => {
+        if (!listToggle) {
+            return;
+        }
+        const count = visibleLocations.filter((loc) => loc.season !== "always").length;
+        const isExpanded = list.classList.contains("is-expanded");
+        listToggle.setAttribute("aria-expanded", String(isExpanded));
+        listToggle.textContent = isExpanded
+            ? "Zobraziť menej"
+            : count > 4 ? `Zobraziť všetkých ${count} miest` : "Zobraziť všetky miesta";
     };
 
     const setActiveCard = (id) => {
@@ -3509,17 +3528,26 @@
             }
         }
 
+        const links = hasList
+            ? `<a href="${getDriveUrl(loc)}" target="_blank" rel="noopener noreferrer">Navigovať</a>
+                ${loc.walkUrl ? `<a class="is-secondary" href="${loc.walkUrl}" target="_blank" rel="noopener noreferrer">Pešia trasa</a>` : ""}
+                ${loc.web ? `<a class="is-secondary" href="${loc.web}" target="_blank" rel="noopener noreferrer">Web</a>` : ""}`
+            : `<a href="${loc.url || "#"}" target="_blank" rel="noopener noreferrer">Trasa</a>`;
+        const facts = Array.isArray(loc.facts) && loc.facts.length > 0
+            ? `<dl class="map-balloon-facts">${loc.facts.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>`
+            : "";
         const imageBlock = loc.image
             ? `<img class="map-balloon-image" src="${loc.image}" alt="${loc.title || "Miesto"}" />`
             : "";
         window.setTimeout(() => {
             infoWindow.setOptions({ disableAutoPan: keepCamera && !hasList });
             infoWindow.setContent(`
-                <div class="map-balloon">
+                <div class="map-balloon${facts ? " has-facts" : ""}">
                     ${imageBlock}
                     <h3>${loc.title || "Miesto"}</h3>
                     <p>${loc.description || ""}</p>
-                    <a href="${loc.url || "#"}" target="_blank" rel="noopener noreferrer">Trasa</a>
+                    ${facts}
+                    <div class="map-balloon-links">${links}</div>
                 </div>
             `);
             infoWindow.setPosition(markerPosition);
@@ -3560,6 +3588,19 @@
             const id = String(btn.getAttribute("data-map-id"));
             showOnMap(id);
             activateLocation(id);
+            // V rozbalenom zozname na mobile je mapa nad kartami, preto sa k nej vráti.
+            if (isMobileLayout() && list.classList.contains("is-expanded")) {
+                const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                layout.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+            }
+        });
+        listToggle?.addEventListener("click", () => {
+            const isExpanded = list.classList.toggle("is-expanded");
+            updateListToggle();
+            list.scrollTo(0, 0);
+            if (!isExpanded) {
+                layout.scrollIntoView({ block: "start" });
+            }
         });
         const linkFromCard = (event) => {
             const card = event.target instanceof Element ? event.target.closest("[data-map-id]") : null;
